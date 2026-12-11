@@ -534,6 +534,29 @@ html.native.left #cal{padding-top:28px}
 #toast button{border:0;background:none;color:var(--acc);font-weight:600;padding:4px}
 @media(max-width:760px){.dwrap{grid-template-columns:minmax(0,1fr) 190px}.seg button{width:46px}}
 @media(max-width:600px){#top{grid-template-columns:140px minmax(0,1fr)}.ql span{display:none}.dh{font-size:13px}.dwrap{grid-template-columns:minmax(0,1fr)}#side{display:none}}
+
+#ntab{display:none}
+html.narrow #ntab{display:flex;position:fixed;left:0;right:0;bottom:0;height:52px;border-top:1px solid var(--line);background:var(--bg);z-index:40;padding:0 6px}
+#ntab button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--mute);border-radius:10px;margin:4px 2px;transition:color .15s,background .15s}
+#ntab button svg{width:19px;height:19px}
+#ntab button.on{color:var(--ink);font-weight:600}
+#ntab button.hov{color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+html.narrow.narrow.narrow #app{height:calc(100% - 52px);transition:none!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 0px 0px!important}
+html.narrow.narrow.narrow.p-cal #app,html.narrow.narrow.narrow.p-rt #app{grid-template-rows:0px 0px minmax(0,1fr)!important}
+html.narrow.narrow.narrow #top{grid-template-rows:minmax(0,1fr)!important;grid-template-columns:minmax(0,1fr) 0px!important}
+html.narrow.narrow.narrow.p-mx #top{grid-template-columns:0px minmax(0,1fr)!important}
+html.narrow #split{visibility:hidden!important;pointer-events:none!important}
+html.narrow #foldbar,html.narrow #unfold2,html.narrow #mxz,html.narrow #lay,html.narrow #fold{display:none!important}
+html.narrow #inbox,html.narrow #board,html.narrow #cal{opacity:1!important;pointer-events:auto!important;visibility:visible!important;border-right:0!important}
+html.narrow.p-mx #inbox,html.narrow.p-list #board,html.narrow.p-cal #top,html.narrow.p-rt #top,html.narrow.p-list #cal,html.narrow.p-mx #cal{visibility:hidden!important;pointer-events:none!important}
+html.native.narrow #cal{padding-top:28px}
+html.narrow.p-cal #side{display:none!important}
+html.narrow.p-cal .dwrap{grid-template-columns:minmax(0,1fr)!important}
+html.narrow.p-rt .dwrap{grid-template-columns:0px minmax(0,1fr)!important}
+html.narrow.p-rt .dmain{visibility:hidden}
+html.narrow.p-rt #side{display:flex!important;border-left:0;border-top:1px solid var(--line)}
+html.narrow.p-rt .seg,html.narrow.p-rt #rvw{visibility:hidden}
+html.narrow #toast{bottom:70px}
 </style>
 <div id="split" title="드래그해서 위아래 비율 조절"></div>
 <section id="cal">
@@ -549,6 +572,7 @@ html.native.left #cal{padding-top:28px}
   <div id="calbody" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden"></div>
 </section>
 </div>
+<nav id="ntab"><button type="button" data-pn="list"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h10M7 10h10M7 15h10"/><circle cx="3.5" cy="5" r=".6" fill="currentColor"/><circle cx="3.5" cy="10" r=".6" fill="currentColor"/><circle cx="3.5" cy="15" r=".6" fill="currentColor"/></svg>할 일</button><button type="button" data-pn="mx"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="6" rx="1.3"/><rect x="11" y="3" width="6" height="6" rx="1.3"/><rect x="3" y="11" width="6" height="6" rx="1.3"/><rect x="11" y="11" width="6" height="6" rx="1.3"/></svg>매트릭스</button><button type="button" data-pn="cal"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M3 8h14M7 2.5v3M13 2.5v3"/></svg>캘린더</button><button type="button" data-pn="rt"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m7 10.2 2 2 4-4.2"/></svg>루틴</button></nav>
 <div id="xmenu" role="menu"><button type="button">완료 항목 정리</button></div>
 <div id="gmenu" class="mnu" role="menu"><button class="dg" role="menuitem">섹션 삭제</button></div>
 <div id="dmenu" role="menu"><button data-dm="old" role="menuitem">1개월 이전</button><button data-dm="all" role="menuitem">완료된 모든 항목</button></div>
@@ -1116,7 +1140,10 @@ function dragUpd(){const d=drag;if(!d||!d.g)return;const x=d.px,y=d.py;
     d.g.classList.add('snap');d.g.style.left=(r.left+2)+'px';d.g.style.top=(r.top+hr*H+1)+'px';
     if(timed){d.g.style.width=Math.min(d.r.width,r.width-4)+'px';const tm=d.g.querySelector('.tm');if(tm)tm.textContent=fT(hr)+'–'+fT(hr+dur)}
   }else{d.g.classList.remove('snap');if(timed)d.g.style.width=d.r.width+'px';d.g.style.left=(x-d.ox)+'px';d.g.style.top=(y-d.oy)+'px'}
-  showDrop(o,y,d.t.id,d.rt)}
+  showDrop(o,y,d.t.id,d.rt);
+  const tb=document.documentElement.classList.contains('narrow')&&!d.rt?document.elementFromPoint(x,y)?.closest('#ntab [data-pn]:not([data-pn="rt"])'):null;
+  if(tb!==d.tab){if(d.tab)d.tab.classList.remove('hov');clearTimeout(d.tt);d.tab=tb;
+    if(tb&&tb.dataset.pn!==S.pane){tb.classList.add('hov');d.tt=setTimeout(()=>{tb.classList.remove('hov');if(drag===d&&d.tab===tb){setPane(tb.dataset.pn,true);requestAnimationFrame(dragUpd)}},380)}}}
 function autoScr(){const d=drag;if(!d||!d.on||d.mode!=='move'){if(d)d.raf=0;return}
   d.raf=requestAnimationFrame(autoScr);
   const el=document.elementFromPoint(d.px,d.py);const sc=el&&el.closest('#grid,#ilist,.allv');if(!sc)return;
@@ -1124,7 +1151,7 @@ function autoScr(){const d=drag;if(!d||!d.on||d.mode!=='move'){if(d)d.raf=0;retu
   if(d.py<r.top+z)v=-Math.ceil((r.top+z-d.py)/3);else if(d.py>r.bottom-z)v=Math.ceil((d.py-r.bottom+z)/3);
   if(v){const b=sc.scrollTop;sc.scrollTop+=v;if(sc.scrollTop!==b)dragUpd()}}
 document.addEventListener('pointerup',e=>{
-  const d=drag;drag=null;if(!d)return;document.documentElement.classList.remove('dragon');
+  const d=drag;drag=null;if(!d)return;document.documentElement.classList.remove('dragon');if(d.tab){d.tab.classList.remove('hov');clearTimeout(d.tt)}
   if(d.mode==='mk'){document.documentElement.classList.remove('dragon');if(d.p)d.p.remove();if(!d.on)return;const hr=d.on?d.h:clamp(Math.floor(d.y/H*2)/2,0,23),du=d.on?d.d:1;create({date:d.date,hour:hr,dur:Math.min(du,24-hr),group:null},'#calbody',d.on);return}
   if(d.mode==='adr'){save();renderCal();return}
   if(d.mode==='split'){document.documentElement.classList.remove('resizing');save();return}
@@ -1449,6 +1476,15 @@ addEventListener('pointerup',e=>{if(sd){sdEnd(e,true);return}if(gs.w&&gs.px!=nul
 addEventListener('pointercancel',e=>{if(sd)sdEnd(e,false);if(gs.w)gsEnd()});
 addEventListener('blur',()=>{if(gs.w)gsEnd()});
 render();
+function setPane(p,quiet){const R=document.documentElement;S.pane=p;['list','mx','cal','rt'].forEach(k=>R.classList.toggle('p-'+k,k===p));
+  document.querySelectorAll('#ntab [data-pn]').forEach(b=>b.classList.toggle('on',b.dataset.pn===p));
+  if(p==='rt'&&(S.view!=='day'||S.review)){if(S.view==='week'){const c=parse(S.cur),t=tday();if(t>=S.cur&&t<=ymd(addD(c,6)))S.cur=t}else if(S.view!=='day')S.cur=tday();S.view='day';S.review=false;render()}
+  if(!quiet){const el=p==='list'?$('#inbox'):p==='mx'?$('#board'):$('#calbody');el&&el.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});save()}}
+function setNarrow(){const R=document.documentElement,n=innerWidth<640,was=R.classList.contains('narrow');if(n===was)return;
+  if(n){R.classList.remove('mxfull');R.classList.add('narrow');setPane(S.pane||'cal',true);render()}
+  else{R.classList.remove('narrow');['list','mx','cal','rt'].forEach(k=>R.classList.remove('p-'+k));render()}}
+$('#ntab').addEventListener('click',e=>{const b=e.target.closest('[data-pn]');if(b&&b.dataset.pn!==S.pane)setPane(b.dataset.pn)});
+addEventListener('resize',setNarrow);setNarrow();
 }
 
 new ResizeObserver(()=>segPos(true)).observe(document.getElementById('seg'));
