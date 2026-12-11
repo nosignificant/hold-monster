@@ -1511,7 +1511,11 @@ render();
 const RR=document.documentElement,isN=()=>RR.classList.contains('narrow');
 function drawer(on){RR.classList.toggle('drawer',on)}
 function setNarrow(){const n=innerWidth<640,was=isN();if(n===was)return;
-  if(n){RR.classList.remove('mxfull');RR.classList.add('narrow')}else{RR.classList.remove('narrow','drawer')}render()}
+  RR.classList.add('resizing');
+  if(n){RR.classList.remove('mxfull');RR.classList.add('narrow');drawer(S.layout==='left'&&!S.fold)}
+  else{const open=RR.classList.contains('drawer');RR.classList.remove('narrow','drawer');
+    if(open){S.layout='left';S.fold=false}else S.fold=true;applyLayout();save()}
+  render();requestAnimationFrame(()=>requestAnimationFrame(()=>RR.classList.remove('resizing')))}
 document.addEventListener('click',e=>{if(!isN())return;
   if(e.target.closest('#unfold2')){e.stopImmediatePropagation();e.preventDefault();drawer(!RR.classList.contains('drawer'));return}
   if(e.target.closest('#fold')){e.stopImmediatePropagation();e.preventDefault();drawer(false);return}
