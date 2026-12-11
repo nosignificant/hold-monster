@@ -877,37 +877,9 @@ const animFold=v=>{liveH(380);const top=$('#top'),left=S.layout==='left';
   S.fold=v;RT.classList.add('animating');applyLayout();save();clearTimeout(aT);
   aT=setTimeout(()=>{RT.classList.remove('animating');top.style.gridTemplateColumns='';top.style.gridTemplateRows='';top.style.justifyContent='';top.style.alignContent='';renderCal()},360)};
 $('#lay').onclick=$('#lay2').onclick=()=>{RT.classList.add('resizing');S.layout=S.layout==='left'?'top':'left';relayout();requestAnimationFrame(()=>requestAnimationFrame(()=>RT.classList.remove('resizing')))};
-// 맥 앱: 창이 좁을 때 왼쪽 탭을 펼치면 안에서 캘린더를 줄이지 않고 창 자체를 왼쪽으로 늘림. 다시 접으면 원래 크기로.
-const WIN=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.win;
-const GROW_P=300,GROW_CAL=420;let grown=null,winBusy=false;
-function winResize(dx,done){winBusy=true;let ok=false;const fin=()=>{if(ok)return;ok=true;winBusy=false;done()};
-  window.__winDone=fin;WIN.postMessage({dx});setTimeout(fin,900)}
-function lockCols(calW,P){const app=$('#app'),top=$('#top');RT.classList.add('resizing');
-  app.style.gridTemplateColumns=`minmax(0,1fr) 12px ${calW}px`;
-  if(P){top.style.gridTemplateColumns=P+'px';top.style.justifyContent='end'}}
-function unlockCols(){const app=$('#app'),top=$('#top');app.style.gridTemplateColumns='';top.style.gridTemplateColumns='';top.style.justifyContent='';
-  requestAnimationFrame(()=>requestAnimationFrame(()=>RT.classList.remove('resizing')))}
-function growUnfold(){
-  if(!WIN||winBusy||S.layout!=='left'||!S.fold)return false;
-  // 펼친 뒤 왼쪽 패널 300px + 캘린더 420px이 안 나올 때만, 모자란 만큼만 창을 늘림
-  const W=innerWidth,f=clamp(S.left||.42,.22,.62),calW=$('#cal').getBoundingClientRect().width;
-  if(W*(1-f)-12>=GROW_CAL)return false;
-  const P=GROW_P,C=Math.min(calW,GROW_CAL),W2=Math.max(W,Math.round(C+12+P)),dx=W2-W;if(dx<8)return false;
-  lockCols(C,P);S.fold=false;applyLayout();liveH(500);
-  winResize(dx,()=>{const got=innerWidth;S.left=clamp((got-C-12)/got,.22,.62);unlockCols();applyLayout();save();
-    grown={dx:got-W,w:got};renderCal()});
-  return true}
-function shrinkFold(){
-  if(!WIN||winBusy||!grown||S.layout!=='left'||S.fold)return false;
-  if(Math.abs(innerWidth-grown.w)>4){grown=null;return false}
-  const calW=$('#cal').getBoundingClientRect().width,P=$('#top').getBoundingClientRect().width;
-  lockCols(calW,P);S.fold=true;applyLayout();save();liveH(500);
-  winResize(-grown.dx,()=>{grown=null;unlockCols();renderCal()});
-  return true}
-$('#fold').onclick=()=>{if(!shrinkFold())animFold(true)};
-$('#unfold').onclick=()=>{if(!growUnfold())animFold(false)};
-$('#unfold2').onclick=()=>{if(!growUnfold())animFold(false)};
-addEventListener('resize',()=>{if(grown&&!winBusy&&Math.abs(innerWidth-grown.w)>4)grown=null});
+$('#fold').onclick=()=>animFold(true);
+$('#unfold').onclick=()=>animFold(false);
+$('#unfold2').onclick=()=>animFold(false);
 applyColors();
 
 function toast(m){$('#tmsg').textContent=m;const el=$('#toast');el.style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',4000)}
