@@ -102,8 +102,14 @@ html.native #split,html.native #cal{background:var(--bg)}
 .rv-stack{display:flex;height:18px;border-radius:7px;overflow:hidden;gap:2px}.rv-stack i{display:block;min-width:3px}
 .rv-stack .q1,.rv-legend .q1 b,.rv-done .q1 b{background:var(--q1)}.rv-stack .q2,.rv-legend .q2 b,.rv-done .q2 b{background:var(--q2)}.rv-stack .q3,.rv-legend .q3 b,.rv-done .q3 b{background:var(--q3)}.rv-stack .q4,.rv-legend .q4 b,.rv-done .q4 b{background:var(--q4)}.rv-stack .q0,.rv-legend .q0 b,.rv-done .q0 b{background:color-mix(in srgb,var(--ink) 25%,transparent)}
 .rv-legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:14px;font-size:12px;color:var(--mute)}.rv-legend b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
-.rv-done{list-style:none;margin:0;padding:0}.rv-done li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.rv-done li:last-child{border-bottom:0}
-.rv-done b{flex:none;width:8px;height:8px;border-radius:50%}.rv-done span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rv-done small{color:var(--mute);font-variant-numeric:tabular-nums}
+.rv-done{list-style:none;margin:0;padding:0}.rv-done li{display:grid;grid-template-columns:96px 8px 1fr;align-items:center;gap:16px 10px;padding:9px 0;border-bottom:1px solid var(--line)}.rv-done li:last-child{border-bottom:0}
+.rv-done b{flex:none;width:8px;height:8px;border-radius:50%}.rv-done span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rv-done small{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.rv-rg{display:grid;grid-template-columns:96px 1fr 92px;align-items:center;gap:16px;padding:5px 0}.rv-rg>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rv-cells{display:grid;grid-template-columns:repeat(var(--n),minmax(0,26px));gap:6px}
+.rv-cells i{display:block;aspect-ratio:1;border-radius:6px;box-sizing:border-box}
+.rv-cells i.ok{background:#34c759}.rv-cells i.miss{background:color-mix(in srgb,var(--ink) 9%,transparent)}.rv-cells i.fut{border:1.5px dashed color-mix(in srgb,var(--ink) 18%,transparent)}.rv-cells i.no{background:transparent}
+.rv-rh .rv-cells i{aspect-ratio:auto;font-style:normal;font-size:11px;color:var(--mute);text-align:center}.rv-rh .rv-cells i.td{color:var(--red);font-weight:600}
+.rv-rh{padding-bottom:0}
 .rv-note{display:grid;grid-template-columns:96px 1fr;gap:16px;padding:10px 0;border-bottom:1px solid var(--line)}.rv-note:last-child{border-bottom:0}.rv-note span{color:var(--mute)}.rv-note p{margin:0;white-space:pre-wrap;line-height:1.55}
 .rv-empty{color:var(--mute);font-size:12px;margin:0}
 </style>
@@ -739,8 +745,12 @@ function reviewView(body){
   const gs=Object.entries(byG).sort((a,b)=>b[1]-a[1]),gm=gs.length?gs[0][1]:1;
   const gl=gs.length?gs.map(([k,v])=>`<div class="rv-g"><span>${esc(k)}</span><div class="rv-bars"><i class="g" style="width:${v/gm*100}%"></i></div><span class="rv-num">${h(v)}</span></div>`).join(''):'<p class="rv-empty">기록 없음</p>';
   const dn=S.tasks.filter(t=>!t.of&&t.done&&t.doneAt&&dset.has(ymd(new Date(t.doneAt)))).sort((a,b)=>a.doneAt-b.doneAt);
-  const dl2=dn.length?`<ul class="rv-done">${dn.map(t=>{const x=new Date(t.doneAt);return `<li class="${quad(t)}"><b></b><span>${esc(t.title)}</span><small>${n>1?(x.getMonth()+1)+'/'+x.getDate():fHM(t.doneAt)}</small></li>`}).join('')}</ul>`:'<p class="rv-empty">이 기간에 체크한 항목이 없어요</p>';
-  const rl=S.routines.filter(r=>r.title).map(r=>{const due=days.filter(d=>d<=td&&r.days.includes(parse(d).getDay())),ok=due.filter(d=>r.done&&r.done[d]).length;return due.length?`<div class="rv-g"><span>${esc(r.title)}</span><div class="rv-bars"><i class="r" style="width:${ok/due.length*100}%"></i></div><span class="rv-num">${ok}/${due.length}</span></div>`:''}).join('')||'<p class="rv-empty">해당 기간 루틴 없음</p>';
+  const dl2=dn.length?`<ul class="rv-done">${dn.map(t=>{const x=new Date(t.doneAt);return `<li class="${quad(t)}"><small>${n>1?(x.getMonth()+1)+'/'+x.getDate()+' '+WD[x.getDay()]:fHM(t.doneAt)}</small><b></b><span>${esc(t.title)}</span></li>`}).join('')}</ul>`:'<p class="rv-empty">이 기간에 체크한 항목이 없어요</p>';
+  const RR=S.routines.filter(r=>r.title&&days.some(d=>r.days.includes(parse(d).getDay())));
+  const rhead=`<div class="rv-rg rv-rh"><span></span><div class="rv-cells" style="--n:${n}">${days.map(d=>{const x=parse(d);return `<i class="${d===td?'td':''}">${WD[x.getDay()]}</i>`}).join('')}</div><span></span></div>`;
+  const rl=RR.length?rhead+RR.map(r=>{const due=days.filter(d=>d<=td&&r.days.includes(parse(d).getDay())),ok=due.filter(d=>r.done&&r.done[d]).length;
+    const cells=days.map(d=>{const on=r.days.includes(parse(d).getDay()),dn=r.done&&r.done[d];return `<i class="${!on?'no':dn?'ok':d>td?'fut':'miss'}" title="${parse(d).getMonth()+1}/${parse(d).getDate()}${!on?' 쉬는 날':dn?' 함':d>td?' 예정':' 안 함'}"></i>`}).join('');
+    return `<div class="rv-rg"><span>${esc(r.title)}</span><div class="rv-cells" style="--n:${n}">${cells}</div><span class="rv-num">${ok}/${due.length}</span></div>`}).join(''):'<p class="rv-empty">해당 기간 루틴 없음</p>';
   const notes=days.filter(d=>(S.notes||{})[d]).map(d=>{const x=parse(d);return `<div class="rv-note"><span>${x.getMonth()+1}/${x.getDate()} ${WD[x.getDay()]}</span><p>${esc(S.notes[d])}</p></div>`}).join('')||'<p class="rv-empty">적어둔 피드백이 없어요. <일> 보기 오른쪽에서 쓸 수 있어요</p>';
   body.innerHTML=`<div class="rv"><section class="rv-first"><h4>어느 사분면에 시간을 썼나</h4>${qbar}</section><div class="rv-sum"><div><b>${h(ta)||'0분'}</b><span>실제로 쓴 시간</span></div><div><b>${h(tp)||'0분'}</b><span>계획한 시간</span></div><div><b>${dn.length}</b><span>완료한 일</span></div></div>
   <section><h4>계획 vs 실제</h4><div class="rv-key"><span class="p"><b></b>계획</span><span class="a"><b></b>실제</span></div>${bars}</section>
