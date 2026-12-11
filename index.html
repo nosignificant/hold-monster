@@ -315,7 +315,7 @@ html.left #top{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,4
 html.left #foldbar{right:auto;bottom:0;height:auto;width:44px;flex-direction:column;padding:12px 0}
 html.left #foldbar .fl{writing-mode:vertical-rl;letter-spacing:2px}
 html.left #foldbar .fl b{display:none}
-html.left #split{cursor:col-resize}
+html.left #split,html.native.left #split{cursor:col-resize;background:var(--side)}
 html.left #split::after{width:4px;height:40px}
 html.native.left #cal{padding-top:28px}
 #split{cursor:row-resize;display:grid;place-items:center;touch-action:none}
