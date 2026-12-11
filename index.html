@@ -82,9 +82,9 @@ html.native #split,html.native #cal{background:var(--bg)}
 @container board (max-width:330px){.ql span{display:none}.al{font-size:10px}#mx .chip{max-width:120px}#mx .chip .when{display:none}}
 
 #rvw.on{background:var(--ink)!important;color:var(--bg)!important}
-#dn{margin-top:22px}#dn header{display:flex;align-items:baseline;margin-bottom:8px}#dn h3{font-size:15px;font-weight:700;margin:0}
-#dnote{width:100%;box-sizing:border-box;min-height:120px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:13px;line-height:1.55;color:var(--ink);background:var(--bg);outline:none}
-#dnote:focus{border-color:color-mix(in srgb,var(--acc) 60%,var(--line))}
+#dn{margin-top:26px;padding:0 8px;display:flex;flex-direction:column;flex:1;min-height:140px}#dn header{display:flex;align-items:baseline;padding:0 0 8px}#dn h3{font-size:15px;font-weight:700;margin:0}
+#dnote{flex:1;width:100%;box-sizing:border-box;min-height:120px;resize:none;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-size:13px;line-height:1.6;color:var(--ink);background:var(--soft);outline:none}
+#dnote:focus{box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 35%,transparent)}
 .rv{flex:1;overflow:auto;padding:4px 20px 48px;font-size:13px}
 .rv section{margin-top:26px}.rv h4{font-size:15px;font-weight:700;margin:0 0 10px}
 .rv-sum{display:flex;gap:10px;margin-top:6px}.rv-sum div{flex:1;background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
@@ -693,7 +693,7 @@ function rpanel(){
   return `<aside id="side"><section id="rt"><header><h3>루틴</h3><span class="pc">${dn}/${list.length}</span></header><div class="prog"><i data-d="${ds}" style="width:${list.length?dn/list.length*100:0}%"></i></div>
   <ul>${list.map(r=>`<li class="rti${r.done&&r.done[ds]?' done':''}" data-rid="${r.id}"><b class="rck"></b><span class="rn">${esc(r.title)}</span>${r.title?`<span class="rd">${dl(r.days)}</span>${REP}`:''}</li>`).join('')||`<li class="rempty">${WD[wd]}요일 루틴이 없어요</li>`}</ul>
   <div class="nrow" data-newr="1"><i></i><span>새 루틴 (매일)</span></div></section>
-  <section id="dn"><header><h3>오늘 메모</h3></header><textarea id="dnote" data-d="${ds}" placeholder="잘된 거, 밀린 거, 내일 할 거">${esc((S.notes||{})[ds]||'')}</textarea></section></aside>`;
+  <section id="dn"><header><h3>피드백</h3></header><textarea id="dnote" data-d="${ds}" aria-label="피드백">${esc((S.notes||{})[ds]||'')}</textarea></section></aside>`;
 }
 function dwMain(cur){
   const td=tday(),day=S.view==='day';
@@ -739,14 +739,14 @@ function reviewView(body){
   const dn=S.tasks.filter(t=>!t.of&&t.done&&t.doneAt&&dset.has(ymd(new Date(t.doneAt)))).sort((a,b)=>a.doneAt-b.doneAt);
   const dl2=dn.length?`<ul class="rv-done">${dn.map(t=>{const x=new Date(t.doneAt);return `<li class="${quad(t)}"><b></b><span>${esc(t.title)}</span><small>${n>1?(x.getMonth()+1)+'/'+x.getDate():fHM(t.doneAt)}</small></li>`}).join('')}</ul>`:'<p class="rv-empty">이 기간에 체크한 항목이 없어요</p>';
   const rl=S.routines.filter(r=>r.title).map(r=>{const due=days.filter(d=>d<=td&&r.days.includes(parse(d).getDay())),ok=due.filter(d=>r.done&&r.done[d]).length;return due.length?`<div class="rv-g"><span>${esc(r.title)}</span><div class="rv-bars"><i class="r" style="width:${ok/due.length*100}%"></i></div><span class="rv-num">${ok}/${due.length}</span></div>`:''}).join('')||'<p class="rv-empty">해당 기간 루틴 없음</p>';
-  const notes=days.filter(d=>(S.notes||{})[d]).map(d=>{const x=parse(d);return `<div class="rv-note"><span>${x.getMonth()+1}/${x.getDate()} ${WD[x.getDay()]}</span><p>${esc(S.notes[d])}</p></div>`}).join('')||'<p class="rv-empty">적어둔 메모가 없어요. <일> 보기 오른쪽에서 쓸 수 있어요</p>';
+  const notes=days.filter(d=>(S.notes||{})[d]).map(d=>{const x=parse(d);return `<div class="rv-note"><span>${x.getMonth()+1}/${x.getDate()} ${WD[x.getDay()]}</span><p>${esc(S.notes[d])}</p></div>`}).join('')||'<p class="rv-empty">적어둔 피드백이 없어요. <일> 보기 오른쪽에서 쓸 수 있어요</p>';
   body.innerHTML=`<div class="rv"><div class="rv-sum"><div><b>${h(ta)||'0분'}</b><span>실제로 쓴 시간</span></div><div><b>${h(tp)||'0분'}</b><span>계획한 시간</span></div><div><b>${dn.length}</b><span>완료한 일</span></div></div>
   <section><h4>계획 vs 실제</h4><div class="rv-key"><span class="p"><b></b>계획</span><span class="a"><b></b>실제</span></div>${bars}</section>
   <section><h4>어느 사분면에 시간을 썼나</h4>${qbar}</section>
   <section><h4>섹션별 시간</h4>${gl}</section>
   <section><h4>루틴</h4>${rl}</section>
   <section><h4>완료한 일</h4>${dl2}</section>
-  <section><h4>메모</h4>${notes}</section></div>`}
+  <section><h4>피드백</h4>${notes}</section></div>`}
 function renderCal(){
   const cur=parse(S.cur),td=tday(),body=$('#calbody');
   document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
