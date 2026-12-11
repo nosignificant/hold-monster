@@ -331,6 +331,7 @@ html.native.left #cal{padding-top:28px}
 .bar2{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 16px 12px}
 #ttl{font-size:clamp(26px,3.4vw,40px);font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1;white-space:nowrap}
 #sub{font-size:22px;margin:4px 0 0;font-weight:400}
+#ttl .wd{font-size:.6em;font-weight:400;letter-spacing:0;margin-left:.15em}
 #sub:empty{display:none}
 #acnt{display:none;font-size:clamp(26px,3.4vw,40px);font-weight:600;color:var(--mute);line-height:1.1;margin-right:4px;font-variant-numeric:tabular-nums}
 #acnt.on{display:block}
@@ -734,8 +735,7 @@ new ResizeObserver(()=>{if(S&&S.view==='month')fitMonth()}).observe(document.get
 function reviewView(body){
   const c=parse(S.cur),n=S.view==='week'?7:1,days=[...Array(n)].map((_,i)=>ymd(addD(c,i))),td=tday(),dset=new Set(days);
   const d0=parse(days[0]),d1=parse(days[n-1]);
-  $('#ttl').innerHTML=n===1?`<span class="yr">${d0.getFullYear()}년 </span>${d0.getMonth()+1}월 ${d0.getDate()}일 돌아보기`:`${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()} 돌아보기`;
-  if(n===1)$('#sub').textContent=WD[d0.getDay()]+'요일';
+  $('#ttl').innerHTML=n===1?`<span class="yr">${d0.getFullYear()}년 </span>${d0.getMonth()+1}월 ${d0.getDate()}일 <span class="wd">${WD[d0.getDay()]}요일</span> 돌아보기`:`${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()} 돌아보기`;
   const QN={q1:'Do',q2:'Schedule',q3:'Delegate',q4:'Drop',q0:'매트릭스 밖'};
   const per={},byQ={},byG={};let tp=0,ta=0;days.forEach(d=>per[d]={p:0,a:0});
   S.tasks.forEach(t=>{if(t.date&&dset.has(t.date)&&t.hour!=null){per[t.date].p+=t.dur*36e5;tp+=t.dur*36e5}
@@ -757,9 +757,9 @@ function reviewView(body){
     const cells=days.map(d=>{const on=r.days.includes(parse(d).getDay()),dn=r.done&&r.done[d];return `<i class="${!on?'no':dn?'ok':d>td?'fut':'miss'}" title="${parse(d).getMonth()+1}/${parse(d).getDate()}${!on?' 쉬는 날':dn?' 함':d>td?' 예정':' 안 함'}"></i>`}).join('');
     return `<div class="rv-rg"><span>${esc(r.title)}</span><div class="rv-cells" style="--n:${n}">${cells}</div><span class="rv-num">${ok}/${due.length}</span></div>`}).join(''):'<p class="rv-empty">해당 기간 루틴 없음</p>';
   const notes=days.filter(d=>(S.notes||{})[d]).map(d=>{const x=parse(d);return `<div class="rv-note"><span>${x.getMonth()+1}/${x.getDate()} ${WD[x.getDay()]}</span><p>${esc(S.notes[d])}</p></div>`}).join('')||'<p class="rv-empty">적어둔 피드백이 없어요. <일> 보기 오른쪽에서 쓸 수 있어요</p>';
-  body.innerHTML=`<div class="rv"><section class="rv-first"><h4>어느 사분면에 시간을 썼나</h4>${qbar}</section><div class="rv-sum"><div><b>${h(ta)||'0분'}</b><span>실제로 쓴 시간</span></div><div><b>${h(tp)||'0분'}</b><span>계획한 시간</span></div><div><b>${dn.length}</b><span>완료한 일</span></div></div>
+  body.innerHTML=`<div class="rv">${n>1?`<section class="rv-first"><h4>어느 사분면에 시간을 썼나</h4>${qbar}</section>`:''}<div class="rv-sum"><div><b>${h(ta)||'0분'}</b><span>실제로 쓴 시간</span></div><div><b>${h(tp)||'0분'}</b><span>계획한 시간</span></div><div><b>${dn.length}</b><span>완료한 일</span></div></div>
   <section><h4>계획 vs 실제</h4><div class="rv-key"><span class="p"><b></b>계획</span><span class="a"><b></b>실제</span></div>${bars}</section>
-  <div class="rv-pair"><section><h4>섹션별 시간</h4>${gl}</section><section><h4>루틴</h4>${rl}</section></div>
+  ${n>1?`<div class="rv-pair"><section><h4>섹션별 시간</h4>${gl}</section><section><h4>루틴</h4>${rl}</section></div>`:`<section><h4>섹션별 시간</h4>${gl}</section>`}
   <section><h4>완료한 일</h4>${dl2}</section>
   <section><h4>피드백</h4>${notes}</section></div>`}
 function renderCal(){
@@ -808,8 +808,7 @@ function renderCal(){
     return;
   }
   const day=S.view==='day';
-  $('#ttl').innerHTML=`<span class="yr">${cur.getFullYear()}년 </span>${cur.getMonth()+1}월${day?' '+cur.getDate()+'일':''}`;
-  if(day)$('#sub').textContent=WD[cur.getDay()]+'요일';
+  $('#ttl').innerHTML=`<span class="yr">${cur.getFullYear()}년 </span>${cur.getMonth()+1}월${day?` ${cur.getDate()}일 <span class="wd">${WD[cur.getDay()]}요일</span>`:''}`;
   const old=$('#grid'),st=old?old.scrollTop:0;
   const op=$('#rt .prog i'),opW=op&&op.dataset.d===S.cur?op.style.width:null;
   const {main,showNow,nh}=dwMain(cur);
