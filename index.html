@@ -723,6 +723,7 @@ function reviewView(body){
   const c=parse(S.cur),n=S.view==='week'?7:1,days=[...Array(n)].map((_,i)=>ymd(addD(c,i))),td=tday(),dset=new Set(days);
   const d0=parse(days[0]),d1=parse(days[n-1]);
   $('#ttl').innerHTML=n===1?`<span class="yr">${d0.getFullYear()}년 </span>${d0.getMonth()+1}월 ${d0.getDate()}일 돌아보기`:`${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()} 돌아보기`;
+  if(n===1)$('#sub').textContent=WD[d0.getDay()]+'요일';
   const QN={q1:'Do',q2:'Schedule',q3:'Delegate',q4:'Drop',q0:'매트릭스 밖'};
   const per={},byQ={},byG={};let tp=0,ta=0;days.forEach(d=>per[d]={p:0,a:0});
   S.tasks.forEach(t=>{if(t.date&&dset.has(t.date)&&t.hour!=null){per[t.date].p+=t.dur*36e5;tp+=t.dur*36e5}
