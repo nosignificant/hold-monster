@@ -691,7 +691,9 @@ const tot=t=>(t.logs||[]).reduce((a,[s,e])=>a+e-s,0)+(S.run&&S.run.id===t.id?Dat
 const playB=t=>{const r=S.run&&S.run.id===t.id;return (r||sel===t.id)?`<button class="play${r?' on':''}" data-play="${t.id}" aria-label="${r?'정지':'시작'}"></button>`:''};
 const dl=d=>{const s=[...d].sort().join('');return s==='0123456'?'매일':s==='12345'?'평일':s==='06'?'주말':[1,2,3,4,5,6,0].filter(x=>d.includes(x)).map(x=>WD[x]).join('')};
 const ck=t=>`<b class="ck" data-ck="${t.id}"></b>`;
-const adEv=(t,nop)=>`<div class="ade ${quad(t)}${t.done?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}">${ck(t)}<span class="tt">${esc(t.title)}</span>${nop?'':playB(t)}</div>`;
+// 타임테이블에 여러 번 배치한 할 일은 칸마다 완료를 따로 가짐 (원본 칸은 idone, 추가 칸은 done)
+const instD=x=>x.of||fam(x).length<2?x.done:!!x.idone;
+const adEv=(t,nop)=>`<div class="ade ${quad(t)}${instD(t)?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}">${ck(t)}<span class="tt">${esc(t.title)}</span>${nop?'':playB(t)}</div>`;
 function lay(evs){
   evs.sort((a,b)=>a.hour-b.hour||b.dur-a.dur);
   const out=[];let cl=[],lanes=[],end=-1;
@@ -746,7 +748,7 @@ function dwMain(cur){
   for(let h=1;h<24;h++){if(showNow&&Math.abs(h-nh)*H<13)continue;hrs+=`<span class="hl" style="top:calc(${h}*var(--H))">${h<12?'오전':'오후'} <b>${h%12||12}</b>시</span>`}
   if(showNow)hrs+=`<span class="nowl" style="top:calc(${nh}*var(--H))">${now.getHours()%12||12}:${pad(now.getMinutes())}</span>`;
   const cols=days.map(d=>{const ds=ymd(d),w=d.getDay();
-    const evs=lay(S.tasks.filter(t=>t.date===ds&&t.hour!=null)).map(({t,l,k})=>`<div class="ev ${quad(t)}${t.done?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}" style="--l:${l};--k:${k};top:calc(${t.hour}*var(--H) + 1px);height:calc(${t.dur}*var(--H) - 3px)"><div class="row">${ck(t)}<span class="tt">${esc(t.title)}</span>${day&&t.group?(g=>g?`<span class="evg">${esc(g.name)}</span>`:'')(S.groups.find(x=>x.id===t.group)):''}${playB(t)}</div><span class="tm">${fT(t.hour)}–${fT(t.hour+t.dur)}${dayTot(t,ds)>=60000?' · 실제 '+fDur(dayTot(t,ds)):''}</span><i class="rs" data-rs="1"></i></div>`).join('');
+    const evs=lay(S.tasks.filter(t=>t.date===ds&&t.hour!=null)).map(({t,l,k})=>`<div class="ev ${quad(t)}${instD(t)?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}" style="--l:${l};--k:${k};top:calc(${t.hour}*var(--H) + 1px);height:calc(${t.dur}*var(--H) - 3px)"><div class="row">${ck(t)}<span class="tt">${esc(t.title)}</span>${day&&t.group?(g=>g?`<span class="evg">${esc(g.name)}</span>`:'')(S.groups.find(x=>x.id===t.group)):''}${playB(t)}</div><span class="tm">${fT(t.hour)}–${fT(t.hour+t.dur)}${dayTot(t,ds)>=60000?' · 실제 '+fDur(dayTot(t,ds)):''}</span><i class="rs" data-rs="1"></i></div>`).join('');
     return `<div class="dcol${ds===td?' td':''}${!day&&(w===0||w===6)?' we':''}" data-date="${ds}">${evs}${acts(ds)}${ds===td?`<div class="now" style="top:calc(${nh}*var(--H))"></div>`:''}</div>`}).join('');
   const main=head+rtg+ad+`<div class="adr" data-adr="1" title="드래그해서 크기 조절"></div><div id="grid"><div class="tg" style="--n:${n}"><div class="hours">${hrs}</div>${cols}${showNow?`<div class="nowall" style="top:calc(${nh}*var(--H))"></div>`:''}</div></div>`;
   return {main,showNow,nh};
@@ -878,9 +880,36 @@ const animFold=v=>{liveH(380);const top=$('#top'),left=S.layout==='left';
   S.fold=v;RT.classList.add('animating');applyLayout();save();clearTimeout(aT);
   aT=setTimeout(()=>{RT.classList.remove('animating');top.style.gridTemplateColumns='';top.style.gridTemplateRows='';top.style.justifyContent='';top.style.alignContent='';renderCal()},360)};
 $('#lay').onclick=$('#lay2').onclick=()=>{RT.classList.add('resizing');S.layout=S.layout==='left'?'top':'left';relayout();requestAnimationFrame(()=>requestAnimationFrame(()=>RT.classList.remove('resizing')))};
-$('#fold').onclick=()=>animFold(true);
-$('#unfold').onclick=()=>animFold(false);
-$('#unfold2').onclick=()=>animFold(false);
+// 맥 앱: 창이 좁을 때 왼쪽 탭을 펼치면 안에서 캘린더를 줄이지 않고 창 자체를 왼쪽으로 늘림. 다시 접으면 원래 크기로.
+const WIN=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.win;
+const GROW_BELOW=760;let grown=null,winBusy=false;
+function winResize(dx,done){winBusy=true;let ok=false;const fin=()=>{if(ok)return;ok=true;winBusy=false;done()};
+  window.__winDone=fin;WIN.postMessage({dx});setTimeout(fin,900)}
+function lockCols(calW,P){const app=$('#app'),top=$('#top');RT.classList.add('resizing');
+  app.style.gridTemplateColumns=`minmax(0,1fr) 12px ${calW}px`;
+  if(P){top.style.gridTemplateColumns=P+'px';top.style.justifyContent='end'}}
+function unlockCols(){const app=$('#app'),top=$('#top');app.style.gridTemplateColumns='';top.style.gridTemplateColumns='';top.style.justifyContent='';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>RT.classList.remove('resizing')))}
+function growUnfold(){
+  if(!WIN||winBusy||S.layout!=='left'||!S.fold)return false;
+  const W=innerWidth;if(W>=GROW_BELOW)return false;
+  const f=clamp(S.left||.42,.22,.62),calW=$('#cal').getBoundingClientRect().width;
+  const W2=Math.round((calW+12)/(1-f)),dx=W2-W,P=W2-calW-12;
+  lockCols(calW,P);S.fold=false;applyLayout();liveH(500);
+  winResize(dx,()=>{const got=innerWidth;S.left=clamp((got-calW-12)/got,.22,.62);unlockCols();applyLayout();save();
+    grown={dx:got-W,w:got};renderCal()});
+  return true}
+function shrinkFold(){
+  if(!WIN||winBusy||!grown||S.layout!=='left'||S.fold)return false;
+  if(Math.abs(innerWidth-grown.w)>4){grown=null;return false}
+  const calW=$('#cal').getBoundingClientRect().width,P=$('#top').getBoundingClientRect().width;
+  lockCols(calW,P);S.fold=true;applyLayout();save();liveH(500);
+  winResize(-grown.dx,()=>{grown=null;unlockCols();renderCal()});
+  return true}
+$('#fold').onclick=()=>{if(!shrinkFold())animFold(true)};
+$('#unfold').onclick=()=>{if(!growUnfold())animFold(false)};
+$('#unfold2').onclick=()=>{if(!growUnfold())animFold(false)};
+addEventListener('resize',()=>{if(grown&&!winBusy&&Math.abs(innerWidth-grown.w)>4)grown=null});
 applyColors();
 
 function toast(m){$('#tmsg').textContent=m;const el=$('#toast');el.style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',4000)}
@@ -1017,7 +1046,13 @@ document.addEventListener('click',e=>{
   if(pc&&palQ){S.colors[palQ]=pc.dataset.pc;applyColors();save();renderTop();renderCal();closePal();return}
   if(e.target.closest('[data-newr]')){newR();return}
   const c=e.target.closest('[data-ck]');
-  if(c){const t=find(c.dataset.ck);if(t){snap();t.done=!t.done;fam(t).forEach(x=>{x.done=t.done;if(t.done)x.doneAt=Date.now();else{delete x.doneAt;delete x.mxOff}});if(t.done){t.doneAt=Date.now();keepD.add(t.id);setTimeout(()=>{keepD.delete(t.id);if(!t.done){render();return}const els=[...document.querySelectorAll(`#ilist .irow[data-id="${t.id}"]${S.hideDone?`,.allv .irow[data-id="${t.id}"]`:''}`)];els.length?animOut(els,render):render()},900)}else delete t.doneAt;render();popCheck(`[data-ck="${t.id}"]`)}return}
+  if(c){const t=find(c.dataset.ck);
+    if(t&&c.closest('.ev,.ade')&&fam(t).length>1){snap();const fm=fam(t),r=fm[0];
+      if(t.of){t.done=!t.done;if(t.done)t.doneAt=Date.now();else delete t.doneAt}else r.idone=!r.idone;
+      const ins=fm.filter(x=>x.of||x.date),all=ins.length>0&&ins.every(x=>x.of?x.done:x.idone);
+      if(all!==!!r.done){r.done=all;if(all)r.doneAt=Date.now();else{delete r.doneAt;delete r.mxOff}}
+      render();popCheck(`[data-ck="${t.id}"]`);return}
+    if(t){snap();t.done=!t.done;fam(t).forEach(x=>{x.done=t.done;x.idone=t.done;if(t.done)x.doneAt=Date.now();else{delete x.doneAt;delete x.mxOff}});if(t.done){t.doneAt=Date.now();keepD.add(t.id);setTimeout(()=>{keepD.delete(t.id);if(!t.done){render();return}const els=[...document.querySelectorAll(`#ilist .irow[data-id="${t.id}"]${S.hideDone?`,.allv .irow[data-id="${t.id}"]`:''}`)];els.length?animOut(els,render):render()},900)}else delete t.doneAt;render();popCheck(`[data-ck="${t.id}"]`)}return}
   const p=e.target.closest('[data-play]');
   if(p){const id=p.dataset.play;if(S.run&&S.run.id===id)stopRun();else startRun(id);return}
   const gt=e.target.closest('[data-gtog]');
