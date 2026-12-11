@@ -88,11 +88,11 @@ html.native #split,html.native #cal{background:var(--bg)}
 .rv{flex:1;overflow:auto;padding:4px 16px 48px;scrollbar-gutter:auto;font-size:13px}
 .rv section{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.rv section.rv-first{margin-top:18px;padding-top:0;border-top:0}.rv h4{font-size:15px;font-weight:700;margin:0 0 8px}
 .rv-first+.rv-sum{margin-top:18px}
-.rv-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.rv-pair{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:0 32px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .rv-pair>section{margin-top:0;padding-top:0;border-top:0}
-.rv-pair .rv-g{grid-template-columns:96px 1fr 56px}
+.rv-pair .rv-g{grid-template-columns:minmax(0,96px) 1fr 56px}
 .rv-rg{grid-template-columns:96px max-content max-content!important;justify-content:start}.rv-rg .rv-num{text-align:left;padding-left:4px}
-@container calp (max-width:760px){.rv-pair{grid-template-columns:minmax(0,1fr)}.rv-pair>section+section{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}}
+@container calp (max-width:540px){.rv-pair{grid-template-columns:minmax(0,1fr)}.rv-pair>section+section{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}}
 .rv-sum{display:flex;gap:10px;margin-top:6px}.rv-sum div{flex:1;background:var(--soft);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
 .rv-sum b{font-size:22px;font-weight:700;letter-spacing:-.01em}.rv-sum span{font-size:12px;color:var(--mute)}
 .rv-day,.rv-g{display:grid;grid-template-columns:96px 1fr 92px;align-items:center;gap:14px;padding:3px 0}
