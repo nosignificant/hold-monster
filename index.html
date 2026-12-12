@@ -99,6 +99,9 @@ html.native #split,html.native #cal{background:var(--bg)}
 .rv-sum b{font-size:22px;font-weight:700;letter-spacing:-.01em}.rv-sum span{font-size:12px;color:var(--mute)}
 .rv-day,.rv-g{display:grid;grid-template-columns:96px 1fr 92px;align-items:center;gap:14px;padding:3px 0}
 .rv-day.td .rv-dl{color:var(--red);font-weight:600}
+.rv .rv-tl{color:var(--ink);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-day:has(.rv-tl){grid-template-columns:minmax(0,150px) 1fr 92px}
+.rv-tot{font-size:13px;font-weight:400;color:var(--mute);margin-left:6px}
 .rv-dl,.rv-g>span:first-child{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv-g>span:first-child{color:var(--ink)}
 .rv-bars{position:relative;height:16px;display:flex;flex-direction:column;gap:3px;justify-content:center}
 .rv-bars i{display:block;height:6px;border-radius:3px;min-width:0}.rv-g .rv-bars i{height:10px;border-radius:5px}
@@ -761,13 +764,16 @@ function reviewView(body){
   $('#ttl').innerHTML=n===1?`<span class="yr">${d0.getFullYear()}년 </span>${d0.getMonth()+1}월 ${d0.getDate()}일 돌아보기`:`${d0.getMonth()+1}/${d0.getDate()} – ${d1.getMonth()+1}/${d1.getDate()} 돌아보기`;
   const QN={q1:'Do',q2:'Schedule',q3:'Delegate',q4:'Drop',q0:'매트릭스 밖'};
   const per={},byQ={},byG={};let tp=0,ta=0;days.forEach(d=>per[d]={p:0,a:0});
-  S.tasks.forEach(t=>{if(t.date&&dset.has(t.date)&&t.hour!=null){per[t.date].p+=t.dur*36e5;tp+=t.dur*36e5}
+  const byT={},bt=t=>{const r=rootOf(t);return byT[r.id]||(byT[r.id]={t:r,p:0,a:0})};
+  S.tasks.forEach(t=>{if(t.date&&dset.has(t.date)&&t.hour!=null){per[t.date].p+=t.dur*36e5;tp+=t.dur*36e5;bt(t).p+=t.dur*36e5}
     const logs=[...(t.logs||[])];if(S.run&&S.run.id===t.id)logs.push([S.run.start,Date.now()]);
-    logs.forEach(([a,b])=>{const d=ymd(new Date(a));if(!dset.has(d))return;const v=b-a;per[d].a+=v;ta+=v;const r=rootOf(t),q=quad(r);byQ[q]=(byQ[q]||0)+v;
+    logs.forEach(([a,b])=>{const d=ymd(new Date(a));if(!dset.has(d))return;const v=b-a;per[d].a+=v;ta+=v;bt(t).a+=v;const r=rootOf(t),q=quad(r);byQ[q]=(byQ[q]||0)+v;
       const g=S.groups.find(x=>x.id===r.group),gn=g?g.name:'섹션 없음';byG[gn]=(byG[gn]||0)+v})});
   const mx=Math.max(1,...days.map(d=>Math.max(per[d].p,per[d].a)));
   const h=v=>v>=36e5?(Math.round(v/36e5*10)/10)+'시간':Math.round(v/6e4)+'분';
   const bars=days.map(d=>{const x=parse(d);return `<div class="rv-day${d===td?' td':''}"><span class="rv-dl">${x.getMonth()+1}/${x.getDate()} ${WD[x.getDay()]}</span><div class="rv-bars"><i class="p" style="width:${per[d].p/mx*100}%"></i><i class="a" style="width:${per[d].a/mx*100}%"></i></div><span class="rv-num">${per[d].a?h(per[d].a):'–'}<small> / ${per[d].p?h(per[d].p):'–'}</small></span></div>`}).join('');
+  const ts=Object.values(byT).filter(x=>x.p||x.a).sort((x,y)=>Math.max(y.p,y.a)-Math.max(x.p,x.a)),tm=ts.length?Math.max(ts[0].p,ts[0].a):1;
+  const tl=ts.length?ts.map(x=>`<div class="rv-day ${quad(x.t)}"><span class="rv-dl rv-tl">${esc(x.t.title||'제목 없음')}</span><div class="rv-bars"><i class="p" style="width:${x.p/tm*100}%"></i><i class="a" style="width:${x.a/tm*100}%"></i></div><span class="rv-num">${x.a?h(x.a):'–'}<small> / ${x.p?h(x.p):'–'}</small></span></div>`).join(''):'<p class="rv-empty">계획하거나 기록한 일이 없어요</p>';
   const qs=['q1','q2','q3','q4','q0'].filter(q=>byQ[q]);
   const qbar=ta?`<div class="rv-stack">${qs.map(q=>`<i class="${q}" style="flex:${byQ[q]}" title="${QN[q]} ${h(byQ[q])}"></i>`).join('')}</div><div class="rv-legend">${qs.map(q=>`<span class="${q}"><b></b>${QN[q]} ${h(byQ[q])} · ${Math.round(byQ[q]/ta*100)}%</span>`).join('')}</div>`:'<p class="rv-empty">타이머로 기록한 시간이 아직 없어요</p>';
   const gs=Object.entries(byG).sort((a,b)=>b[1]-a[1]),gm=gs.length?gs[0][1]:1;
@@ -780,6 +786,9 @@ function reviewView(body){
     const cells=days.map(d=>{const on=r.days.includes(parse(d).getDay()),dn=r.done&&r.done[d];return `<i class="${!on?'no':dn?'ok':d>td?'fut':'miss'}" title="${parse(d).getMonth()+1}/${parse(d).getDate()}${!on?' 쉬는 날':dn?' 함':d>td?' 예정':' 안 함'}"></i>`}).join('');
     return `<div class="rv-rg"><span>${esc(r.title)}</span><div class="rv-cells" style="--n:${n}">${cells}</div><span class="rv-num">${ok}/${due.length}</span></div>`}).join(''):'<p class="rv-empty">해당 기간 루틴 없음</p>';
   const notes=days.filter(d=>(S.notes||{})[d]).map(d=>{const x=parse(d);return `<div class="rv-note"><span>${x.getMonth()+1}/${x.getDate()} ${WD[x.getDay()]}</span><p>${esc(S.notes[d])}</p></div>`}).join('')||'<p class="rv-empty">적어둔 피드백이 없어요. <일> 보기 오른쪽에서 쓸 수 있어요</p>';
+  if(n===1){body.innerHTML=`<div class="rv"><section class="rv-first"><h4>계획 vs 실제 <small class="rv-tot">${ta?h(ta):'0분'} / ${tp?h(tp):'0분'}</small></h4><div class="rv-key"><span class="p"><b></b>계획</span><span class="a"><b></b>실제</span></div>${tl}</section>
+  <section><h4>완료한 일</h4>${dl2}</section>
+  <section><h4>피드백</h4>${notes}</section></div>`;return}
   body.innerHTML=`<div class="rv">${n>1?`<section class="rv-first"><h4>어느 사분면에 시간을 썼나</h4>${qbar}</section>`:''}<div class="rv-sum"><div><b>${h(ta)||'0분'}</b><span>실제로 쓴 시간</span></div><div><b>${h(tp)||'0분'}</b><span>계획한 시간</span></div><div><b>${dn.length}</b><span>완료한 일</span></div></div>
   <section><h4>계획 vs 실제</h4><div class="rv-key"><span class="p"><b></b>계획</span><span class="a"><b></b>실제</span></div>${bars}</section>
   ${n>1?`<div class="rv-pair"><section><h4>섹션별 시간</h4>${gl}</section><section><h4>루틴</h4>${rl}</section></div>`:`<section><h4>섹션별 시간</h4>${gl}</section>`}
