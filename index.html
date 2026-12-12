@@ -347,10 +347,11 @@ html.native.left #cal{padding-top:28px}
 #prev svg,#next svg{width:14px;height:14px}
 #runb{justify-self:end;display:none;align-items:center;gap:8px;background:color-mix(in srgb,var(--red) 10%,var(--bg));border-radius:999px;padding:3px 3px 3px 11px;white-space:nowrap;height:32px;box-sizing:border-box;max-width:100%;min-width:0;overflow:hidden;font-size:13px}
 #runb.on{display:inline-flex}
-.bar1>#runb{container-type:normal}#cal .bar1{container:bar/inline-size}
+.rgt>#runb{container-type:normal}#cal .bar1{container:bar/inline-size}
 .bar1>div:first-child{display:flex;align-items:center;min-width:0}
 #cal .bar1{grid-template-columns:minmax(min-content,1fr) auto minmax(min-content,1fr)}#cal .bar1>div:first-child{justify-content:flex-start}
 @container bar (max-width:720px){#rbn{display:none}}
+@container bar (max-width:520px){#runb{gap:5px;padding:3px 3px 3px 9px;font-size:12px;height:30px}#runb i{display:none}#rbt{min-width:0}#runb button{width:24px;height:24px}.zm button{width:24px}.rgt{gap:4px}}
 #runb i{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
 #rbn{flex:0 1 auto;min-width:0;max-width:150px;overflow:hidden;text-overflow:ellipsis}
 #rbt{flex:none;font-variant-numeric:tabular-nums;font-weight:600;min-width:52px;text-align:right}
@@ -559,7 +560,8 @@ html.narrow .dwrap{grid-template-columns:minmax(0,1fr) 180px!important}
 html.narrow #side{display:flex!important}
 
 .segw{position:relative;justify-self:center}
-.zm{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:6px;display:flex;gap:2px}
+.zm{display:flex;gap:2px;flex:none}
+.rgt{display:flex;align-items:center;gap:6px;min-width:0;justify-self:stretch}.rgt>#runb{margin-left:auto}
 .zm button{width:26px;height:26px;border:0;border-radius:50%;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
 .zm button:hover{background:var(--soft);color:var(--ink)}
 .zm button.on{color:var(--ink);background:var(--soft)}
@@ -570,8 +572,8 @@ html:not(.native) .zm{display:none}
 <section id="cal">
   <div class="bar1">
     <div><button class="ib2" id="unfold2" type="button" title="할 일 펼치기" aria-label="할 일 펼치기"><svg class="ul" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2.2"/><path d="M6 2.8v10.4"/></svg><svg class="ut" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2.2"/><path d="M1.8 7h12.4"/></svg></button></div>
-    <div class="segw"><div class="seg" id="seg"><span class="segi" id="segi"></span><button data-v="day">일</button><button data-v="week">주</button><button data-v="month">월</button><button data-v="all">전체</button></div><div class="zm" id="zm"><button type="button" data-zm="s" title="창 좁게 (하루 보기용)" aria-label="창 좁게"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M2 8h4M4 6l2 2-2 2M14 8h-4M12 6l-2 2 2 2"/></svg></button><button type="button" data-zm="w" title="창 넓게 (주 보기용)" aria-label="창 넓게"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M6 8H2M4 6 2 8l2 2M10 8h4M12 6l2 2-2 2"/></svg></button></div></div>
-    <div id="runb"><i></i><span id="rbn"></span><b id="rbt"></b><button id="rbs" type="button" aria-label="정지" title="정지"></button></div>
+    <div class="segw"><div class="seg" id="seg"><span class="segi" id="segi"></span><button data-v="day">일</button><button data-v="week">주</button><button data-v="month">월</button><button data-v="all">전체</button></div></div>
+    <div class="rgt"><div class="zm" id="zm"><button type="button" data-zm="s" title="창 좁게 (하루 보기용)" aria-label="창 좁게"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M2 8h4M4 6l2 2-2 2M14 8h-4M12 6l-2 2 2 2"/></svg></button><button type="button" data-zm="w" title="창 넓게 (주 보기용)" aria-label="창 넓게"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v11M6 8H2M4 6 2 8l2 2M10 8h4M12 6l2 2-2 2"/></svg></button></div><div id="runb"><i></i><span id="rbn"></span><b id="rbt"></b><button id="rbs" type="button" aria-label="정지" title="정지"></button></div></div>
   </div>
   <div class="bar2">
     <div><h2 id="ttl"></h2><p id="sub"></p></div>
