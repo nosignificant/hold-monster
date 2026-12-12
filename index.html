@@ -557,12 +557,20 @@ html.narrow #unfold2 .ul{display:block}html.narrow #unfold2 .ut{display:none}
 html.native.narrow #cal{padding-top:28px}
 html.narrow .dwrap{grid-template-columns:minmax(0,1fr) 180px!important}
 html.narrow #side{display:flex!important}
+
+.segw{position:relative;justify-self:center}
+.zm{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:6px;display:flex;gap:2px}
+.zm button{width:26px;height:26px;border:0;border-radius:50%;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
+.zm button:hover{background:var(--soft);color:var(--ink)}
+.zm button.on{color:var(--ink);background:var(--soft)}
+#cal:not(.zmok) .zm{visibility:hidden}
+@container bar (max-width:520px){.zm{display:none}}
 </style>
 <div id="split" title="드래그해서 위아래 비율 조절"></div>
 <section id="cal">
   <div class="bar1">
     <div><button class="ib2" id="unfold2" type="button" title="할 일 펼치기" aria-label="할 일 펼치기"><svg class="ul" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2.2"/><path d="M6 2.8v10.4"/></svg><svg class="ut" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2.2"/><path d="M1.8 7h12.4"/></svg></button></div>
-    <div class="seg" id="seg"><span class="segi" id="segi"></span><button data-v="day">일</button><button data-v="week">주</button><button data-v="month">월</button><button data-v="all">전체</button></div>
+    <div class="segw"><div class="seg" id="seg"><span class="segi" id="segi"></span><button data-v="day">일</button><button data-v="week">주</button><button data-v="month">월</button><button data-v="all">전체</button></div><div class="zm" id="zm"><button type="button" data-zm="s" title="좁게 보기 (하루 전체)" aria-label="좁게 보기"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M5.5 2.5 8 5l2.5-2.5M5.5 13.5 8 11l2.5 2.5"/></svg></button><button type="button" data-zm="w" title="넓게 보기" aria-label="넓게 보기"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M5.5 4.5 8 2l2.5 2.5M5.5 11.5 8 14l2.5-2.5"/></svg></button></div></div>
     <div id="runb"><i></i><span id="rbn"></span><b id="rbt"></b><button id="rbs" type="button" aria-label="정지" title="정지"></button></div>
   </div>
   <div class="bar2">
@@ -805,7 +813,7 @@ function renderCal(){
   segPos();
   $('#sub').textContent='';
   $('.nav').style.display=S.view==='all'?'none':'';$('#cal').classList.toggle('isall',S.view==='all');$('#tgrp').classList.toggle('on',S.view==='all');
-  $('#rvw').style.display=(S.view==='day'||S.view==='week')?'':'none';$('#rvw').classList.toggle('on',!!S.review);
+  $('#rvw').style.display=(S.view==='day'||S.view==='week')?'':'none';$('#cal').classList.toggle('zmok',(S.view==='day'||S.view==='week')&&!S.review);zmMark();$('#rvw').classList.toggle('on',!!S.review);
   if((S.view==='day'||S.view==='week')&&S.review){reviewView(body);return}
   if(S.view==='all'){
     $('#ttl').textContent='전체';
@@ -868,11 +876,17 @@ function render(){const a=$('#ilist'),b=document.querySelector('#calbody .allv')
   const a2=$('#ilist');if(a2)a2.scrollTop=sa;const b2=document.querySelector('#calbody .allv');if(b2&&sb!=null)b2.scrollTop=sb}
 // 시간 칸 높이는 창 높이와 무관한 고정값(S.hh). 창을 키우면 더 많은 시간이 보임. 핀치 또는 ⌃/⌘+스크롤로 확대·축소
 function hpx(){return clamp(S.hh||40,16,96)}
+function setHH(v,anchorHr){const g=$('#grid');S.hh=clamp(v,16,96);const old=H;H=S.hh;document.documentElement.style.setProperty('--H',H+'px');
+  if(g){g._prog=true;g.scrollTop=anchorHr!=null?anchorHr*H:g.scrollTop/old*H;gH=g.scrollTop/H}zmMark();save()}
+function zmMark(){const z=$('#zm');if(!z)return;const hh=hpx();z.querySelector('[data-zm="s"]').classList.toggle('on',hh<30);z.querySelector('[data-zm="w"]').classList.toggle('on',hh>=44)}
+$('#zm').addEventListener('click',e=>{const b=e.target.closest('[data-zm]');if(!b)return;const g=$('#grid');if(!g)return;
+  if(b.dataset.zm==='s'){const st=Math.min(8,Math.floor(g.scrollTop/H));setHH(g.clientHeight/(24-st),st)}
+  else{const mid=(g.scrollTop+g.clientHeight/2)/H;setHH(52,null);g.scrollTop=Math.max(0,mid*H-g.clientHeight/2);gH=g.scrollTop/H}});
 let hhSave=0;
 document.addEventListener('wheel',e=>{const g=e.target.closest&&e.target.closest('#grid');if(!g||!(e.ctrlKey||e.metaKey))return;e.preventDefault();
   const r=g.getBoundingClientRect(),y=e.clientY-r.top,hr=(g.scrollTop+y)/H;
   S.hh=clamp(hpx()*Math.exp(-clamp(e.deltaY,-12,12)*.012),16,96);H=S.hh;document.documentElement.style.setProperty('--H',H+'px');
-  g._prog=true;g.scrollTop=hr*H-y;gH=g.scrollTop/H;clearTimeout(hhSave);hhSave=setTimeout(save,400)},{passive:false});
+  g._prog=true;g.scrollTop=hr*H-y;gH=g.scrollTop/H;clearTimeout(hhSave);hhSave=setTimeout(save,400);zmMark()},{passive:false});
 const calRO=new ResizeObserver(()=>{if(!(S.view==='day'||S.view==='week'))return;const g=$('#grid');if(!g||g.clientHeight<40)return;const w=hpx();if(Math.abs(w-H)>.05){H=w;document.documentElement.style.setProperty('--H',H+'px');if(gH!=null){g._prog=true;g.scrollTop=gH*H}}});
 calRO.observe($('#calbody'));
 document.documentElement.style.setProperty('--top',(S.top*100)+'%');
