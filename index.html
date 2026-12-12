@@ -979,7 +979,7 @@ const step=k=>{const c=parse(S.cur);
 $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const swEl=()=>$('#calbody .dmain')||$('#calbody .wwrap');
-const sw={x:0,t:0,lock:0,on:false,v:0,lt:0,l0:0};
+const sw={x:0,t:0,lock:0,on:false,v:0,lt:0,l0:0,anim:null,pend:0,col:0,peak:0,dec:0,lastD:0};
 function swIn(k){const n=swEl();if(n&&!RM.matches)n.animate([{transform:`translateX(${k*n.clientWidth*.25}px)`,opacity:0},{transform:'none',opacity:1}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'})}
 function slide(k){step(k);swIn(k)}
 const gutW=el=>{const h=el.querySelector('.hours');return h?h.offsetWidth:58};
@@ -996,21 +996,28 @@ function swEnd(){
   clearTimeout(sw.t);sw.lt=0;const el=swEl(),x=sw.x;sw.x=0;sw.on=false;if(!el)return;
   const span=el.clientWidth-gutW(el),col=S.view==='day'?span:span/7;el.style.removeProperty('--sx');
   const clean=()=>{el.querySelectorAll('.swn').forEach(n=>n.remove());el.classList.remove('swiping')};
-  let n=clamp(Math.sign(-x)*Math.floor(Math.abs(x)/col+.7),-7,7);
-  if(n){sw.l0=Date.now();sw.lock=sw.l0+90;
-    if(RM.matches){swGo(n);return}
-    const to=-n*col;el.animate([{'--sx':x+'px'},{'--sx':to+'px'}],{duration:clamp(Math.abs(to-x)/Math.max(Math.abs(sw.v),.6)*1.5,180,460),easing:'cubic-bezier(.25,.6,.35,1)',fill:'forwards'}).onfinish=()=>swGo(n);
-  }else if(!RM.matches)el.animate([{'--sx':x+'px'},{'--sx':'0px'}],{duration:clamp(Math.abs(x)*2.4,240,420),easing:'cubic-bezier(.22,.61,.36,1)'}).onfinish=clean;
+  const px=x+clamp(sw.v,-3,3)*140;let n=clamp(Math.sign(-px)*Math.floor(Math.abs(px)/col+.6),-7,7);if(n&&Math.sign(n)!==Math.sign(-x))n=0;
+  sw.l0=Date.now();sw.lock=sw.l0+120;sw.col=col;
+  if(n){if(RM.matches){swGo(n);return}
+    const to=-n*col,an=el.animate([{'--sx':x+'px'},{'--sx':to+'px'}],{duration:clamp(Math.abs(to-x)/Math.max(Math.abs(sw.v),.6)*1.5,200,460),easing:'cubic-bezier(.25,.6,.35,1)',fill:'forwards'});
+    sw.anim=an;sw.pend=n;an.onfinish=()=>{if(sw.anim!==an)return;sw.anim=null;sw.pend=0;swGo(n)};
+  }else if(!RM.matches){const an=el.animate([{'--sx':x+'px'},{'--sx':'0px'}],{duration:clamp(Math.abs(x)*2.4,240,420),easing:'cubic-bezier(.22,.61,.36,1)'});sw.anim=an;sw.pend=0;an.onfinish=()=>{if(sw.anim!==an)return;sw.anim=null;clean()}}
   else clean();
 }
 $('#calbody').addEventListener('wheel',e=>{
   if(!(S.view==='day'||S.view==='week'))return;
   const hor=Math.abs(e.deltaX)>Math.abs(e.deltaY);
-  if(Date.now()<sw.lock){if(hor){e.preventDefault();sw.lock=Math.min(Date.now()+90,sw.l0+700)}return}
-  if(!sw.on&&!(hor&&Math.abs(e.deltaX)>=1))return;
+  const ad=Math.abs(e.deltaX);
+  // 손 뗀 뒤 관성 이벤트: 줄어드는 동안은 계속 무시(스냅 애니메이션 방해 안 함)
+  if(!sw.on&&Date.now()<sw.lock){if(hor||ad>0){e.preventDefault();if(ad<=sw.lastD*1.15+1.5){sw.lastD=ad;sw.lock=Date.now()+120;return}}else return}
+  if(!sw.on&&!(hor&&ad>=1))return;
   e.preventDefault();
   let el=swEl();if(!el)return;
-  if(!sw.on){sw.on=true;el.getAnimations().forEach(a=>a.cancel());swPrep();el.classList.add('swiping')}
+  if(!sw.on){
+    // 스냅 도중 새로 밀면: 지금 보이는 위치에서 이어서 시작
+    let start=0;if(sw.anim){start=parseFloat(getComputedStyle(el).getPropertyValue('--sx'))||0;const pn=sw.pend;sw.anim.cancel();sw.anim=null;sw.pend=0;
+      if(pn){swGo(pn);el=swEl();if(!el)return;start+=pn*sw.col}else el.querySelectorAll('.swn').forEach(n=>n.remove())}
+    sw.on=true;sw.x=start;sw.peak=0;sw.dec=0;sw.lastD=ad;swPrep();el.classList.add('swiping')}
   const W=el.clientWidth-gutW(el);
   sw.x-=e.deltaX;
   if(Math.abs(sw.x)>=W){const k=sw.x<0?1:-1;S.cur=ymd(addD(parse(S.cur),k*(S.view==='day'?1:7)));render();el=swEl();if(!el){sw.on=false;sw.x=0;return}
@@ -1018,8 +1025,10 @@ $('#calbody').addEventListener('wheel',e=>{
   el.style.setProperty('--sx',sw.x+'px');
   {const now=performance.now(),dt=Math.max(8,now-(sw.lt||now-16));sw.v=sw.v*.6+(-e.deltaX/dt)*.4;sw.lt=now}
   const col=S.view==='day'?W:W/7,fr=Math.abs(sw.x)%col/col;
-  if(Math.abs(e.deltaX)<2.5&&Math.abs(sw.v)<.25&&Math.abs(sw.x)>4){swEnd();return}
-  clearTimeout(sw.t);sw.t=setTimeout(swEnd,90);
+  // 감속이 3번 연속 이어지고 최고 속도의 절반 아래면 손을 뗀 것(관성)으로 보고 바로 스냅
+  sw.dec=ad<sw.lastD?sw.dec+1:0;sw.lastD=ad;sw.peak=Math.max(sw.peak,ad);
+  if(sw.dec>=3&&ad<sw.peak*.5&&Math.abs(sw.x)>4){swEnd();return}
+  clearTimeout(sw.t);sw.t=setTimeout(swEnd,110);
 },{passive:false});
 let tX=null,tY=null;
 $('#calbody').addEventListener('touchstart',e=>{const t=e.touches[0];tX=t.clientX;tY=t.clientY},{passive:true});
