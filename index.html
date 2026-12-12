@@ -564,7 +564,7 @@ html.narrow #side{display:flex!important}
 .zm button:hover{background:var(--soft);color:var(--ink)}
 .zm button.on{color:var(--ink);background:var(--soft)}
 html:not(.native) .zm{display:none}
-@container bar (max-width:520px){.zm{display:none}}
+.zm button[hidden]{display:none}
 </style>
 <div id="split" title="드래그해서 위아래 비율 조절"></div>
 <section id="cal">
@@ -878,10 +878,13 @@ function render(){const a=$('#ilist'),b=document.querySelector('#calbody .allv')
 function hpx(){return clamp(S.hh||40,16,96)}
 // 맥 앱 창 폭을 하루 보기용(좁게) / 주 보기용(넓게)으로 바꿈. 캘린더 폭 기준으로 계산하고 왼쪽 패널은 그대로 둠
 const WINH=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.win;
-function zmMark(){}
 $('#zm').addEventListener('click',e=>{const b=e.target.closest('[data-zm]');if(!b||!WINH)return;
   const calW=$('#cal').getBoundingClientRect().width,side=innerWidth-calW,target=b.dataset.zm==='s'?ZM_DAY:ZM_WEEK;
-  const dx=Math.round(side+target-innerWidth);if(Math.abs(dx)<4||(b.dataset.zm==='w'&&dx<0)||(b.dataset.zm==='s'&&dx>0))return;WINH.postMessage({dx})});
+  const dx=b.dataset.zm==='s'?-innerWidth:Math.round(side+target-innerWidth);if(b.dataset.zm==='w'&&dx<4)return;WINH.postMessage({dx})});
+// 이미 최소 폭이면 '좁게' 숨김, 이미 넓으면 '넓게' 숨김
+function zmVis(){const z=$('#zm');if(!z)return;const calW=$('#cal').getBoundingClientRect().width;
+  z.querySelector('[data-zm="s"]').hidden=innerWidth<=430;z.querySelector('[data-zm="w"]').hidden=calW>=ZM_WEEK-8}
+new ResizeObserver(zmVis).observe($('#cal'));
 const ZM_DAY=560,ZM_WEEK=1060;
 let hhSave=0;
 document.addEventListener('wheel',e=>{const g=e.target.closest&&e.target.closest('#grid');if(!g||!(e.ctrlKey||e.metaKey))return;e.preventDefault();
