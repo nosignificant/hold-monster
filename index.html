@@ -657,8 +657,13 @@ function closePal(){palQ=null;$('#pal').classList.remove('on')}
 
 const quad=t=>{t=rootOf(t);if(t.zone!=='matrix')return 'q0';const i=t.y<.5,u=t.x<.5;return i&&u?'q1':i?'q2':u?'q3':'q4'};
 const when=t=>{if(!t.date)return '';const d=parse(t.date);return (d.getMonth()+1)+'/'+d.getDate()+(t.hour!=null?' '+fT(t.hour):'')};
+// 여러 칸에 둔 할 일: 아직 안 끝낸 칸 중 오늘과 가장 가까운 칸 (같은 거리면 오늘 이후 우선). 다 끝났으면 다음 칸 → 마지막 칸
+function nextInst(t){const ds=fam(t).filter(x=>x.date).sort((a,b)=>(a.date+(a.hour??-1)/100)<(b.date+(b.hour??-1)/100)?-1:1);if(!ds.length)return null;
+  const td=tday(),T=parse(td).getTime(),dist=x=>Math.abs(parse(x.date).getTime()-T),open=ds.filter(x=>!instD(x));
+  if(open.length)return open.reduce((b,x)=>{const dx=dist(x),db=dist(b);return dx<db||(dx===db&&x.date>=td&&b.date<td)?x:b});
+  return ds.find(x=>x.date>=td)||ds[ds.length-1]}
 function chip(t,style=''){
-  return `<div class="chip ${quad(t)}${t.date?' sched':''}${t.done?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}" style="${style}"><i class="dot"></i><span class="tt">${esc(t.title)}</span>${(()=>{const ds=fam(t).filter(x=>x.date).sort((a,b)=>(a.date+(a.hour??-1)/100)<(b.date+(b.hour??-1)/100)?-1:1);if(!ds.length)return '';const td=tday(),f=ds.find(x=>x.date>=td)||ds[ds.length-1];return `<span class="when">${esc(when(f))}${ds.length>1?' 외 '+(ds.length-1):''}</span>`})()}</div>`;
+  return `<div class="chip ${quad(t)}${t.date?' sched':''}${t.done?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}" style="${style}"><i class="dot"></i><span class="tt">${esc(t.title)}</span>${(()=>{const ds=fam(t).filter(x=>x.date).sort((a,b)=>(a.date+(a.hour??-1)/100)<(b.date+(b.hour??-1)/100)?-1:1);if(!ds.length)return '';const f=nextInst(t);return `<span class="when">${esc(when(f))}${ds.length>1?' 외 '+(ds.length-1):''}</span>`})()}</div>`;
 }
 const CHEV='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4 4 4-4"/></svg>';
 const whenL=t=>{const d=parse(t.date);return d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.'+(t.hour!=null?' '+fT(t.hour):'')};
@@ -669,7 +674,7 @@ function renderTop(){
   const NR=g=>`<div class="nrow" data-new="${g}"><i></i><span>새로운 할 일</span></div>`;
   const pl=S.tasks.filter(t=>!t.of&&(t.zone==='matrix'||t.date||S.tasks.some(x=>x.of===t.id))&&!t.done),SP=S.showPlaced&&pl.length;
   const QN={q1:'Do',q2:'Schedule',q3:'Delegate',q4:'Drop'};
-  const dest=t=>{if(!t.date){const sl=S.tasks.find(x=>x.of===t.id&&x.date);if(sl)t=sl}if(t.date){const d=parse(t.date);return `${d.getMonth()+1}/${d.getDate()}${t.hour!=null?' '+fT(t.hour):''}`}return ''};
+  const dest=t=>{const ni=nextInst(t);if(ni)t=ni;if(t.date){const d=parse(t.date);return `${d.getMonth()+1}/${d.getDate()}${t.hour!=null?' '+fT(t.hour):''}`}return ''};
   const prow=t=>row(t).replace(/<span class="meta[^"]*">[^<]*<\/span>/,'').replace('class="irow ','class="irow placed ').replace(/<\/div><\/div>$/,`</div><button class="goto" type="button" data-goto="${t.id}" title="${t.date?'캘린더에서 보기':'매트릭스에서 보기'}">→${dest(t)?' '+esc(dest(t)):''}</button></div>`);
   const PL=gid=>SP?pl.filter(t=>gid?t.group===gid:!t.group||!gids.has(t.group)).map(prow).join(''):'';
   const ndn=S.tasks.filter(t=>t.done&&!t.of).length;
@@ -1281,7 +1286,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#gdone')){const R=document.documentElement;if(R.classList.contains('mxfull'))document.getElementById('mxz').click();
     S.view='all';S.hideDone=false;render();
     setTimeout(()=>{const v=document.querySelector('.allv');const ds=[...document.querySelectorAll('.allv .arow.done')];if(v&&ds[0]){v.scrollTop=Math.max(0,ds[0].offsetTop-120);ds.forEach(el=>{el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')})}},R.classList.contains('mxa')?480:30);return}
-  const g=e.target.closest('[data-goto]');if(!g)return;e.stopPropagation();const t=find(g.dataset.goto);if(!t)return;
+  const g=e.target.closest('[data-goto]');if(!g)return;e.stopPropagation();let t=find(g.dataset.goto);if(!t)return;if(fam(t).length>1)t=nextInst(t)||t;
   const R=document.documentElement;
   if(t.date&&!(t.zone==='matrix'&&R.classList.contains('mxfull'))){
     if(R.classList.contains('mxfull'))document.getElementById('mxz').click();
@@ -1308,7 +1313,7 @@ function openMenu(kind,id,x,y,inCal){cm={kind,id,x,y,inCal};const m=$('#cmenu');
   m.style.left=clamp(x,8,innerWidth-m.offsetWidth-8)+'px';m.style.top=clamp(y,8,innerHeight-m.offsetHeight-8)+'px'}
 $('#cmenu').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b||!cm)return;const {kind,id,x,y}=cm;closeMenu();const a=b.dataset.cm;
   if(a==='edit'){openCtx(kind,id,x,y);return}
-  if(a==='go'){const t=find(id);if(!t)return;const ds=fam(t).filter(x=>x.date).sort((p,q)=>(p.date+(p.hour??-1)/100)<(q.date+(q.hour??-1)/100)?-1:1);const td=tday(),f=ds.find(x=>x.date>=td&&!x.done)||ds.find(x=>x.date>=td)||ds[ds.length-1];
+  if(a==='go'){const t=find(id);if(!t)return;const f=nextInst(t);
     if(!f)return;const b=document.createElement('button');b.dataset.goto=f.id;b.hidden=true;document.body.append(b);b.click();b.remove();return}
   if(a==='uns'){unsched(id);return}
   if(a==='add'){const t=find(id),r0=rootOf(t);if(!t)return;snap();const du=t.dur||1,hr=t.hour!=null?Math.min(t.hour+du,24-du):null;
