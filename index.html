@@ -853,7 +853,7 @@ function renderCal(){
   fitAd();
   {const np=$('#rt .prog i');if(np&&opW!=null&&opW!==np.style.width&&!matchMedia('(prefers-reduced-motion: reduce)').matches)np.animate([{width:opW},{width:np.style.width}],{duration:450,easing:'cubic-bezier(.2,.8,.2,1)'})}
   const g=$('#grid');
-  const want=clamp(g.clientHeight/13,22,64);
+  const want=hpx();
   if(!reflow&&Math.abs(want-H)>=.05){H=want;document.documentElement.style.setProperty('--H',H+'px');reflow=true;renderCal();reflow=false;return}
   if(scrollWant||gH==null){g.scrollTop=Math.max(0,((showNow?nh:9)-2)*H);gH=g.scrollTop/H;scrollWant=false}else{const v=Math.round(gH*H);if(Math.abs(g.scrollTop-v)>1){g._prog=true;g.scrollTop=v}}
   if(gH==null)gH=g.scrollTop/H;
@@ -866,7 +866,14 @@ function fitAd(){
 function render(){const a=$('#ilist'),b=document.querySelector('#calbody .allv'),sa=a?a.scrollTop:0,sb=b?b.scrollTop:null;
   renderTop();renderCal();tick();save();
   const a2=$('#ilist');if(a2)a2.scrollTop=sa;const b2=document.querySelector('#calbody .allv');if(b2&&sb!=null)b2.scrollTop=sb}
-const calRO=new ResizeObserver(()=>{if(!(S.view==='day'||S.view==='week'))return;const g=$('#grid');if(!g||g.clientHeight<40)return;const w=clamp(g.clientHeight/13,22,64);if(Math.abs(w-H)>.05){H=w;document.documentElement.style.setProperty('--H',H+'px');if(gH!=null){g._prog=true;g.scrollTop=gH*H}}});
+// 시간 칸 높이는 창 높이와 무관한 고정값(S.hh). 창을 키우면 더 많은 시간이 보임. 핀치 또는 ⌃/⌘+스크롤로 확대·축소
+function hpx(){return clamp(S.hh||40,16,96)}
+let hhSave=0;
+document.addEventListener('wheel',e=>{const g=e.target.closest&&e.target.closest('#grid');if(!g||!(e.ctrlKey||e.metaKey))return;e.preventDefault();
+  const r=g.getBoundingClientRect(),y=e.clientY-r.top,hr=(g.scrollTop+y)/H;
+  S.hh=clamp(hpx()*Math.exp(-clamp(e.deltaY,-12,12)*.012),16,96);H=S.hh;document.documentElement.style.setProperty('--H',H+'px');
+  g._prog=true;g.scrollTop=hr*H-y;gH=g.scrollTop/H;clearTimeout(hhSave);hhSave=setTimeout(save,400)},{passive:false});
+const calRO=new ResizeObserver(()=>{if(!(S.view==='day'||S.view==='week'))return;const g=$('#grid');if(!g||g.clientHeight<40)return;const w=hpx();if(Math.abs(w-H)>.05){H=w;document.documentElement.style.setProperty('--H',H+'px');if(gH!=null){g._prog=true;g.scrollTop=gH*H}}});
 calRO.observe($('#calbody'));
 document.documentElement.style.setProperty('--top',(S.top*100)+'%');
 const IC_SIDE='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><path d="M6 2.5v11"/></svg>';
@@ -883,7 +890,7 @@ applyLayout();
 const RT=document.documentElement;let aT=0;
 const relayout=()=>{applyLayout();save();scrollWant=false;renderCal()};
 function liveH(ms){const t0=performance.now();const R=document.documentElement;
-  const f=()=>{const g=document.getElementById('grid');if(g&&g.clientHeight>40){const w=clamp(g.clientHeight/13,22,64);if(Math.abs(w-H)>.05){H=w;R.style.setProperty('--H',H+'px');if(gH!=null){g._prog=true;g.scrollTop=gH*H}}}
+  const f=()=>{const g=document.getElementById('grid');if(g&&g.clientHeight>40){const w=hpx();if(Math.abs(w-H)>.05){H=w;R.style.setProperty('--H',H+'px');if(gH!=null){g._prog=true;g.scrollTop=gH*H}}}
     if(performance.now()-t0<ms)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const animFold=v=>{liveH(380);const top=$('#top'),left=S.layout==='left';
   let sz;if(v){sz=top.getBoundingClientRect()}else{RT.classList.add('mxa');S.fold=false;applyLayout();sz=top.getBoundingClientRect();S.fold=true;applyLayout();top.offsetWidth;RT.classList.remove('mxa')}
