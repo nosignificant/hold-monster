@@ -952,6 +952,17 @@ function animOut(els,cb){els=els.filter(Boolean);if(!els.length||RMm()){cb();ret
     :el.animate([{height:el.offsetHeight+'px',opacity:1,overflow:'hidden'},{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',borderTopWidth:'0px',overflow:'hidden'}],{duration:80,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});
     a.onfinish=done}}
 function popCheck(sel){return;for(const el of document.querySelectorAll(sel)){el.animate([{transform:'scale(.55)'},{transform:'scale(1.25)',offset:.55},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'});const row=el.closest('.rti,.irow,.ade');if(row)row.animate([{opacity:.6},{opacity:1}],{duration:300})}}
+// 캘린더에서 원본 칸을 지울 때: 같은 할 일의 다른 칸이 있으면 그 칸 하나만 없어지게 (가장 가까운 다른 칸의 날짜·시간을 원본이 물려받음)
+function delBlock(id,fromCal){const t=find(id);if(!t)return;
+  if(!fromCal||t.of||fam(t).length<2){delTask(id);return}
+  const sl=fam(t).filter(x=>x.of===t.id&&x.date);if(!sl.length){delTask(id);return}
+  const td=tday(),T=parse(td).getTime(),s2=sl.reduce((b,x)=>Math.abs(parse(x.date).getTime()-T)<Math.abs(parse(b.date).getTime()-T)?x:b);
+  sel=null;const els=[...document.querySelectorAll(`#cal [data-id="${id}"]`)];
+  const go=()=>{snap();if(S.run&&S.run.id===t.id)stopRun(true);
+    t.date=s2.date;t.hour=s2.hour;t.dur=s2.dur;t.idone=!!s2.done;t.logs=s2.logs||[];if(s2.done&&s2.doneAt)t.doneAt=s2.doneAt;
+    if(S.run&&S.run.id===s2.id)S.run.id=t.id;
+    S.tasks=S.tasks.filter(z=>z.id!==s2.id);render();toast(`'${t.title||'항목'}' 이 칸만 삭제`)};
+  els.length?animOut(els,go):go()}
 function delTask(id){const t=find(id);if(!t)return;sel=null;const ids=new Set(t.of?[id]:fam(t).map(x=>x.id));
   animOut([...document.querySelectorAll('[data-id]')].filter(e=>ids.has(e.dataset.id)),()=>{snap();S.tasks=S.tasks.filter(z=>!ids.has(z.id));if(S.run&&ids.has(S.run.id))S.run=null;render();toast(`'${t.title}' 삭제`)})}
 function edit(span,t,cx,cy){
@@ -1137,7 +1148,7 @@ document.addEventListener('keydown',e=>{
   if(ctx||e.target.closest('input,textarea,[contenteditable=true]'))return;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
-  if(sel&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();const t=find(sel),inCal=document.querySelector(`#cal [data-id="${sel}"].sel`);if(t&&inCal&&t.date&&t.zone==='matrix')unsched(sel);else delTask(sel)}
+  if(sel&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();const t=find(sel),inCal=document.querySelector(`#cal [data-id="${sel}"].sel`);if(t&&inCal&&t.date&&t.zone==='matrix'&&fam(t).length<2)unsched(sel);else delBlock(sel,!!inCal)}
   if(e.key==='Escape'&&sel){sel=null;render()}
 });
 
@@ -1363,8 +1374,8 @@ function unsched(id){const t=find(id);if(!t||!t.date)return;
 function closeMenu(){cm=null;$('#cmenu').classList.remove('on')}
 function openMenu(kind,id,x,y,inCal){cm={kind,id,x,y,inCal};const m=$('#cmenu');{const t=kind==='task'&&find(id);m.querySelector('[data-cm=uns]').hidden=!(t&&t.date&&!t.of);m.querySelector('[data-cm=add]').hidden=!(t&&t.date);{const yb=m.querySelector('[data-cm=tdy]');yb.hidden=!(t&&t.date&&inCal&&t.date!==tday());if(t)yb.textContent=t.hour==null?'오늘 하기':'오늘 이 시간에 하기'}{const tb=m.querySelector('[data-cm=tmr]');tb.hidden=!(t&&t.date&&inCal);if(t&&t.date){const nx=t.date===tday()?'내일':'다음 날';tb.textContent=t.hour==null?nx+' 하기':nx+' 이 시간에 하기'}}m.querySelector('[data-cm=go]').hidden=!(t&&fam(t).some(x=>x.date)&&!m.contains(document.activeElement)&&!(cm.inCal))}m.classList.add('on');popIn(m);
   m.style.left=clamp(x,8,innerWidth-m.offsetWidth-8)+'px';m.style.top=clamp(y,8,innerHeight-m.offsetHeight-8)+'px'}
-$('#cmenu').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b||!cm)return;const {kind,id,x,y}=cm;closeMenu();const a=b.dataset.cm;
-  if(a==='edit'){openCtx(kind,id,x,y);return}
+$('#cmenu').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b||!cm)return;const {kind,id,x,y}=cm,inC=!!cm.inCal;closeMenu();const a=b.dataset.cm;
+  if(a==='edit'){openCtx(kind,id,x,y);if(ctx)ctx.inCal=inC;return}
   if(a==='go'){const t=find(id);if(!t)return;const f=nextInst(t);
     if(!f)return;const b=document.createElement('button');b.dataset.goto=f.id;b.hidden=true;document.body.append(b);b.click();b.remove();return}
   if(a==='uns'){unsched(id);return}
@@ -1379,7 +1390,7 @@ $('#cmenu').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b||!cm)return;
   if(a==='add'){const t=find(id),r0=rootOf(t);if(!t)return;snap();const du=t.dur||1,hr=t.hour!=null?Math.min(t.hour+du,24-du):null;
     const T={id:uid(),of:r0.id,title:r0.title,memo:r0.memo||'',zone:'slot',x:.5,y:.5,date:t.date,hour:hr,dur:du,done:r0.done,logs:[]};S.tasks.splice(S.tasks.indexOf(t)+1,0,T);sel=T.id;render();
     const n=document.querySelector(`#cal [data-id="${T.id}"]`);if(n)animIn(n);return}
-  if(a==='del'){ctx={kind,id,days:new Set()};$('#ctxx').onclick();return}
+  if(a==='del'){ctx={kind,id,days:new Set(),inCal:inC};$('#ctxx').onclick();return}
   snap();
   if(kind==='task'){const t=find(id);if(!t)return;const c={...JSON.parse(JSON.stringify(t)),id:uid(),done:false,logs:[]};if(c.zone==='matrix'){c.x=clamp(c.x+.03,0,1);c.y=clamp(c.y+.04,0,1)}
     S.tasks.splice(S.tasks.indexOf(t)+1,0,c);render();const n=document.querySelector(`[data-id="${c.id}"]`);if(n)animIn(n)}
@@ -1399,7 +1410,7 @@ $('#ctxok').onclick=()=>{if(!ctx)return;if(ctx.kind==='routine'&&!ctx.days.size)
   else{const r=S.routines.find(x=>x.id===ctx.id);if(r){r.title=v||r.title;r.memo=m;r.days=days}}
   closeCtx();sel=null;render()};
 $('#ctxx').onclick=()=>{if(!ctx)return;
-  if(ctx.kind==='task'){const id=ctx.id;closeCtx();delTask(id);return}
+  if(ctx.kind==='task'){const id=ctx.id,fc=!!ctx.inCal;closeCtx();delBlock(id,fc);return}
   {const id=ctx.id;closeCtx();sel=null;const els=[...document.querySelectorAll(`[data-rid="${id}"],[data-rtid="${id}"]`)];
     const go=()=>{snap();S.routines=S.routines.filter(x=>x.id!==id);render()};els.length?animOut(els,go):go()}};
 $('#ctxn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)$('#ctxok').click()});
