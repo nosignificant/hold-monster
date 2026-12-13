@@ -681,7 +681,7 @@ const find=id=>S.tasks.find(t=>t.id===id);
 const rootOf=t=>t&&t.of?(find(t.of)||t):t;
 const fam=t=>{const r=rootOf(t);return [r,...S.tasks.filter(x=>x.of===r.id)]};
 const dayTot=(t,ds)=>fam(t).reduce((a,x)=>a+(x.logs||[]).filter(([s0])=>ymd(new Date(s0))===ds).reduce((b,[s0,e0])=>b+e0-s0,0)+(S.run&&S.run.id===x.id&&ymd(new Date(S.run.start))===ds?Date.now()-S.run.start:0),0);
-let lastC={},sel=null,drag=null,toastT=0,scrollWant=true,ctx=null;
+let msel=new Set(),lastC={},sel=null,drag=null,toastT=0,scrollWant=true,ctx=null;
 
 function applyColors(){for(const k in S.colors){document.documentElement.style.setProperty('--'+k,S.colors[k]);const i=document.querySelector(`.ql input[data-q="${k}"]`);if(i)i.value=S.colors[k]}}
 const PAL=['#ff3b30','#ff9500','#ffcc00','#34c759','#00c7be','#30b0c7','#007aff','#5856d6','#af52de','#ff2d55','#a2845e','#8e8e93'];
@@ -735,7 +735,7 @@ const dl=d=>{const s=[...d].sort().join('');return s==='0123456'?'매일':s==='1
 const ck=t=>`<b class="ck" data-ck="${t.id}"></b>`;
 // 타임테이블에 여러 번 배치한 할 일은 칸마다 완료를 따로 가짐 (원본 칸은 idone, 추가 칸은 done)
 const instD=x=>x.of||fam(x).length<2?x.done:!!x.idone;
-const adEv=(t,nop)=>`<div class="ade ${quad(t)}${instD(t)?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}">${ck(t)}<span class="tt">${esc(t.title)}</span>${nop?'':playB(t)}</div>`;
+const adEv=(t,nop)=>`<div class="ade ${quad(t)}${instD(t)?' done':''}${sel===t.id||msel.has(t.id)?' sel':''}" data-id="${t.id}">${ck(t)}<span class="tt">${esc(t.title)}</span>${nop?'':playB(t)}</div>`;
 function lay(evs){
   evs.sort((a,b)=>a.hour-b.hour||b.dur-a.dur);
   const out=[];let cl=[],lanes=[],end=-1;
@@ -790,7 +790,7 @@ function dwMain(cur){
   for(let h=1;h<24;h++){if(showNow&&Math.abs(h-nh)*H<13)continue;hrs+=`<span class="hl" style="top:calc(${h}*var(--H))">${h<12?'오전':'오후'} <b>${h%12||12}</b>시</span>`}
   if(showNow)hrs+=`<span class="nowl" style="top:calc(${nh}*var(--H))">${now.getHours()%12||12}:${pad(now.getMinutes())}</span>`;
   const cols=days.map(d=>{const ds=ymd(d),w=d.getDay();
-    const evs=lay(S.tasks.filter(t=>t.date===ds&&t.hour!=null)).map(({t,l,k})=>`<div class="ev ${quad(t)}${instD(t)?' done':''}${sel===t.id?' sel':''}" data-id="${t.id}" style="--l:${l};--k:${k};top:calc(${t.hour}*var(--H) + 1px);height:calc(${t.dur}*var(--H) - 3px)"><div class="row">${ck(t)}<span class="tt">${esc(t.title)}</span>${day&&t.group?(g=>g?`<span class="evg">${esc(g.name)}</span>`:'')(S.groups.find(x=>x.id===t.group)):''}${playB(t)}</div><span class="tm">${fT(t.hour)}–${fT(t.hour+t.dur)}${dayTot(t,ds)>=60000?' · 실제 '+fDur(dayTot(t,ds)):''}</span><i class="rs" data-rs="1"></i></div>`).join('');
+    const evs=lay(S.tasks.filter(t=>t.date===ds&&t.hour!=null)).map(({t,l,k})=>`<div class="ev ${quad(t)}${instD(t)?' done':''}${sel===t.id||msel.has(t.id)?' sel':''}" data-id="${t.id}" style="--l:${l};--k:${k};top:calc(${t.hour}*var(--H) + 1px);height:calc(${t.dur}*var(--H) - 3px)"><div class="row">${ck(t)}<span class="tt">${esc(t.title)}</span>${day&&t.group?(g=>g?`<span class="evg">${esc(g.name)}</span>`:'')(S.groups.find(x=>x.id===t.group)):''}${playB(t)}</div><span class="tm">${fT(t.hour)}–${fT(t.hour+t.dur)}${dayTot(t,ds)>=60000?' · 실제 '+fDur(dayTot(t,ds)):''}</span><i class="rs" data-rs="1"></i></div>`).join('');
     return `<div class="dcol${ds===td?' td':''}${!day&&(w===0||w===6)?' we':''}" data-date="${ds}">${evs}${acts(ds)}${ds===td?`<div class="now" style="top:calc(${nh}*var(--H))"></div>`:''}</div>`}).join('');
   const main=head+rtg+ad+`<div class="adr" data-adr="1" title="드래그해서 크기 조절"></div><div id="grid"><div class="tg" style="--n:${n}"><div class="hours">${hrs}</div>${cols}${showNow?`<div class="nowall" style="top:calc(${nh}*var(--H))"></div>`:''}</div></div>`;
   return {main,showNow,nh};
@@ -964,6 +964,17 @@ function animOut(els,cb){els=els.filter(Boolean);if(!els.length||RMm()){cb();ret
     :el.animate([{height:el.offsetHeight+'px',opacity:1,overflow:'hidden'},{height:'0px',opacity:0,paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',borderTopWidth:'0px',overflow:'hidden'}],{duration:80,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});
     a.onfinish=done}}
 function popCheck(sel){return;for(const el of document.querySelectorAll(sel)){el.animate([{transform:'scale(.55)'},{transform:'scale(1.25)',offset:.55},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'});const row=el.closest('.rti,.irow,.ade');if(row)row.animate([{opacity:.6},{opacity:1}],{duration:300})}}
+// 캘린더에서 여러 칸 한꺼번에 지우기: 칸마다 '그 칸만' 규칙 적용(추가 칸 먼저 처리)
+function removeBlock(t){if(!find(t.id))return;
+  if(t.of){S.tasks=S.tasks.filter(z=>z.id!==t.id);return}
+  const sl=fam(t).filter(x=>x.of===t.id&&x.date);
+  if(sl.length){const T=parse(tday()).getTime(),s2=sl.reduce((b,x)=>Math.abs(parse(x.date).getTime()-T)<Math.abs(parse(b.date).getTime()-T)?x:b);
+    t.date=s2.date;t.hour=s2.hour;t.dur=s2.dur;t.idone=!!s2.done;t.logs=s2.logs||[];if(S.run&&S.run.id===s2.id)S.run.id=t.id;S.tasks=S.tasks.filter(z=>z.id!==s2.id);return}
+  if(t.zone==='matrix'){t.date=null;t.hour=null;return}
+  const ids=new Set(fam(t).map(x=>x.id));S.tasks=S.tasks.filter(z=>!ids.has(z.id))}
+function delMany(ids){const ts=ids.map(find).filter(Boolean);if(!ts.length)return;
+  const els=[...document.querySelectorAll('#cal [data-id]')].filter(e=>ids.includes(e.dataset.id));
+  animOut(els,()=>{snap();if(S.run&&ids.includes(S.run.id))stopRun(true);ts.sort((a,b)=>(b.of?1:0)-(a.of?1:0)).forEach(removeBlock);sel=null;msel.clear();render();toast(`${ts.length}개 삭제`)})}
 // 캘린더에서 원본 칸을 지울 때: 같은 할 일의 다른 칸이 있으면 그 칸 하나만 없어지게 (가장 가까운 다른 칸의 날짜·시간을 원본이 물려받음)
 function delBlock(id,fromCal){const t=find(id);if(!t)return;
   if(!fromCal||t.of||fam(t).length<2){delTask(id);return}
@@ -1174,6 +1185,8 @@ document.addEventListener('keydown',e=>{
   if(ctx||e.target.closest('input,textarea,[contenteditable=true]'))return;
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
+  if(msel.size>1&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();delMany([...msel]);return}
+  if(e.key==='Escape'&&msel.size){msel.clear();sel=null;renderTop();renderCal()}
   if(sel&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();const t=find(sel),inCal=document.querySelector(`#cal [data-id="${sel}"].sel`);if(t&&inCal&&t.date&&t.zone==='matrix'&&fam(t).length<2)unsched(sel);else delBlock(sel,!!inCal)}
   if(e.key==='Escape'&&sel){sel=null;render()}
 });
@@ -1193,7 +1206,7 @@ document.addEventListener('pointerdown',e=>{
     drag={mode:'move',rt:true,t:r,el:re_,r:b,sx:e.clientX,sy:e.clientY,ox:14,oy:13,from:'all',on:false,over:null};return}}
   const el=e.target.closest('[data-id]');
   if(!el&&e.target.classList.contains('dcol')&&!wasEdit){const r=e.target.getBoundingClientRect();drag={mode:'mk',col:e.target,date:e.target.dataset.date,y:e.clientY-r.top,sx:e.clientX,sy:e.clientY};}
-  if(!el){if(sel&&!e.target.closest('#toast')){sel=null;renderTop();renderCal()}return}
+  if(!el){if((sel||msel.size)&&!e.target.closest('#toast')){sel=null;msel.clear();renderTop();renderCal()}return}
   const r=el.getBoundingClientRect();
   drag={mode:e.target.closest('[data-rs]')?'resize':'move',t:find(el.dataset.id),el,r,sx:e.clientX,sy:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,
     from:el.closest('.allv')?'all':el.closest('#cal')?'cal':el.closest('#mx')?'mx':'inbox',on:false,over:null,onText:!!e.target.closest('.tt')};
@@ -1269,6 +1282,11 @@ document.addEventListener('pointerup',e=>{
       S.routines=S.routines.filter(x=>x!==r);const i=bf?S.routines.findIndex(x=>x.id===bf.dataset.rid):S.routines.length;S.routines.splice(i,0,r)}
     render();return}
   if(!d.on){
+    // shift+클릭: 캘린더 항목 여러 개 선택
+    if(e.shiftKey&&d.el.closest('#cal')){if(sel&&!msel.size&&document.querySelector(`#cal [data-id="${sel}"]`))msel.add(sel);
+      if(msel.has(d.t.id)){msel.delete(d.t.id);sel=msel.size?[...msel].pop():null}else{msel.add(d.t.id);sel=d.t.id}
+      if(msel.size<2)msel.clear();renderTop();renderCal();return}
+    msel.clear();
     if(d.onText&&!((d.from==='mx'||d.el.closest('[data-mday]'))&&sel!==d.t.id)){const sp=d.el.querySelector('.tt');if(sp){edit(sp,d.t,e.clientX,e.clientY);return}}
     sel=d.t.id;renderTop();renderCal();return}
   const t=d.t;
@@ -1416,6 +1434,7 @@ $('#cmenu').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b||!cm)return;
   if(a==='add'){const t=find(id),r0=rootOf(t);if(!t)return;snap();const du=t.dur||1,hr=t.hour!=null?Math.min(t.hour+du,24-du):null;
     const T={id:uid(),of:r0.id,title:r0.title,memo:r0.memo||'',zone:'slot',x:.5,y:.5,date:t.date,hour:hr,dur:du,done:r0.done,logs:[]};S.tasks.splice(S.tasks.indexOf(t)+1,0,T);sel=T.id;render();
     const n=document.querySelector(`#cal [data-id="${T.id}"]`);if(n)animIn(n);return}
+  if(a==='del'&&inC&&msel.size>1&&msel.has(id)){delMany([...msel]);return}
   if(a==='del'){ctx={kind,id,days:new Set(),inCal:inC};$('#ctxx').onclick();return}
   snap();
   if(kind==='task'){const t=find(id);if(!t)return;const c={...JSON.parse(JSON.stringify(t)),id:uid(),done:false,logs:[]};if(c.zone==='matrix'){c.x=clamp(c.x+.03,0,1);c.y=clamp(c.y+.04,0,1)}
