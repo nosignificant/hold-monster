@@ -596,7 +596,7 @@ html.running #toast{bottom:76px}
 <div id="xmenu" role="menu"><button type="button">완료 항목 정리</button></div>
 <div id="gmenu" class="mnu" role="menu"><button class="dg" role="menuitem">섹션 삭제</button></div>
 <div id="dmenu" role="menu"><button data-dm="old" role="menuitem">1개월 이전</button><button data-dm="all" role="menuitem">완료된 모든 항목</button></div>
-<div id="cmenu" role="menu"><button data-cm="go" role="menuitem">날짜로 가기</button><button data-cm="dup" role="menuitem">복제</button><button data-cm="edit" role="menuitem">편집</button><button data-cm="add" role="menuitem">다른 시간 추가</button><button data-cm="tmr" role="menuitem">내일 하기</button><button data-cm="uns" role="menuitem">타임테이블에서 빼기</button><hr><button data-cm="del" class="dg" role="menuitem">삭제</button></div>
+<div id="cmenu" role="menu"><button data-cm="go" role="menuitem">날짜로 가기</button><button data-cm="dup" role="menuitem">복제</button><button data-cm="edit" role="menuitem">편집</button><button data-cm="add" role="menuitem">다른 시간 추가</button><button data-cm="tdy" role="menuitem">오늘 하기</button><button data-cm="tmr" role="menuitem">내일 하기</button><button data-cm="uns" role="menuitem">타임테이블에서 빼기</button><hr><button data-cm="del" class="dg" role="menuitem">삭제</button></div>
 <div id="ctx" role="dialog" aria-label="정보"><div class="card"><input id="ctxn" aria-label="이름" autocomplete="off"><textarea id="ctxm" rows="2" placeholder="메모"></textarea></div>
 <span class="cl" id="ctxl">반복</span>
 <div class="card"><div class="wk" id="wk"><button data-d="1">월</button><button data-d="2">화</button><button data-d="3">수</button><button data-d="4">목</button><button data-d="5">금</button><button data-d="6">토</button><button data-d="0">일</button></div>
@@ -1355,13 +1355,17 @@ function unsched(id){const t=find(id);if(!t||!t.date)return;
   const go=()=>{snap();if(S.run&&S.run.id===id)stopRun(true);t.date=null;t.hour=null;sel=null;render();toast(`'${t.title||'항목'}' 타임테이블에서 뺐어요`)};
   els.length?animOut(els,go):go()}
 function closeMenu(){cm=null;$('#cmenu').classList.remove('on')}
-function openMenu(kind,id,x,y,inCal){cm={kind,id,x,y,inCal};const m=$('#cmenu');{const t=kind==='task'&&find(id);m.querySelector('[data-cm=uns]').hidden=!(t&&t.date&&!t.of);m.querySelector('[data-cm=add]').hidden=!(t&&t.date);{const tb=m.querySelector('[data-cm=tmr]');tb.hidden=!(t&&t.date&&inCal);if(t&&t.date){const nx=t.date===tday()?'내일':'다음 날';tb.textContent=t.hour==null?nx+' 하기':nx+' 이 시간에 하기'}}m.querySelector('[data-cm=go]').hidden=!(t&&fam(t).some(x=>x.date)&&!m.contains(document.activeElement)&&!(cm.inCal))}m.classList.add('on');popIn(m);
+function openMenu(kind,id,x,y,inCal){cm={kind,id,x,y,inCal};const m=$('#cmenu');{const t=kind==='task'&&find(id);m.querySelector('[data-cm=uns]').hidden=!(t&&t.date&&!t.of);m.querySelector('[data-cm=add]').hidden=!(t&&t.date);{const yb=m.querySelector('[data-cm=tdy]');yb.hidden=!(t&&t.date&&inCal&&t.date!==tday());if(t)yb.textContent=t.hour==null?'오늘 하기':'오늘 이 시간에 하기'}{const tb=m.querySelector('[data-cm=tmr]');tb.hidden=!(t&&t.date&&inCal);if(t&&t.date){const nx=t.date===tday()?'내일':'다음 날';tb.textContent=t.hour==null?nx+' 하기':nx+' 이 시간에 하기'}}m.querySelector('[data-cm=go]').hidden=!(t&&fam(t).some(x=>x.date)&&!m.contains(document.activeElement)&&!(cm.inCal))}m.classList.add('on');popIn(m);
   m.style.left=clamp(x,8,innerWidth-m.offsetWidth-8)+'px';m.style.top=clamp(y,8,innerHeight-m.offsetHeight-8)+'px'}
 $('#cmenu').onclick=e=>{const b=e.target.closest('[data-cm]');if(!b||!cm)return;const {kind,id,x,y}=cm;closeMenu();const a=b.dataset.cm;
   if(a==='edit'){openCtx(kind,id,x,y);return}
   if(a==='go'){const t=find(id);if(!t)return;const f=nextInst(t);
     if(!f)return;const b=document.createElement('button');b.dataset.goto=f.id;b.hidden=true;document.body.append(b);b.click();b.remove();return}
   if(a==='uns'){unsched(id);return}
+  if(a==='tdy'){const t=find(id);if(!t||!t.date)return;const nd=tday();
+    const els=[...document.querySelectorAll(`#cal [data-id="${id}"]`)];
+    const go=()=>{snap();t.date=nd;sel=t.id;render();toast(`'${t.title||'항목'}' 오늘${t.hour!=null?' 같은 시간으로':'로'} 옮겼어요`)};
+    els.length?animOut(els,go):go();return}
   if(a==='tmr'){const t=find(id);if(!t||!t.date)return;const nd=ymd(addD(parse(t.date),1)),wasT=t.date===tday();
     const els=S.view==='day'?[...document.querySelectorAll(`#cal [data-id="${id}"]`)]:[];
     const go=()=>{snap();t.date=nd;sel=t.id;render();const d=parse(nd);toast(`'${t.title||'항목'}' ${wasT?'내일':'다음 날'}(${d.getMonth()+1}/${d.getDate()})${t.hour!=null?' 같은 시간으로':'로'} 옮겼어요`)};
