@@ -1117,11 +1117,18 @@ document.addEventListener('click',e=>{
   if(gt){const g=S.groups.find(x=>x.id===gt.dataset.gtog),k=gt.closest('.allv')?'ca':'c';if(g)secToggle([g],!g[k],k);return}
   const nw=e.target.closest('[data-new]');
   if(nw){create({group:nw.dataset.new||null},nw.closest('#cal')?'#cal':'#ilist');return}
+  // 루틴 체크: 캘린더를 다시 그리지 않고 그 자리만 바꿈 (다시 그리면 타임테이블 스크롤바가 번쩍 뜸)
+  const rtPatch=(r,ds)=>{const on=!!(r.done&&r.done[ds]);
+    document.querySelectorAll(`[data-rck="${r.id}|${ds}"]`).forEach(x=>x.classList.toggle('on',on));
+    if(ds===S.cur){document.querySelectorAll(`.rti[data-rid="${r.id}"]`).forEach(x=>x.classList.toggle('done',on));
+      const c=parse(ds),list=S.routines.filter(x=>x.days.includes(c.getDay())),dn=list.filter(x=>x.done&&x.done[ds]).length;
+      const pc=document.querySelector('#rt .pc');if(pc)pc.textContent=`${dn}/${list.length}`;const pb=document.querySelector('#rt .prog i');if(pb)pb.style.width=(list.length?dn/list.length*100:0)+'%'}
+    const sa=$('#ilist')?.scrollTop;renderTop();if($('#ilist')&&sa!=null)$('#ilist').scrollTop=sa;save()};
   const rc=e.target.closest('[data-rck]');
-  if(rc){const[id,ds]=rc.dataset.rck.split('|');const r=S.routines.find(x=>x.id===id);if(r){snap();r.done=r.done||{};if(r.done[ds])delete r.done[ds];else r.done[ds]=true;render();popCheck(`[data-rck="${id}|${ds}"],.rti[data-rid="${id}"] .rck`)}return}
+  if(rc){const[id,ds]=rc.dataset.rck.split('|');const r=S.routines.find(x=>x.id===id);if(r){snap();r.done=r.done||{};if(r.done[ds])delete r.done[ds];else r.done[ds]=true;rtPatch(r,ds);popCheck(`[data-rck="${id}|${ds}"],.rti[data-rid="${id}"] .rck`)}return}
   const ri=e.target.closest('.rti[data-rid]');
   if(ri){const r=S.routines.find(x=>x.id===ri.dataset.rid);if(!r)return;
-    if(e.target.closest('.rck')){snap();r.done=r.done||{};if(r.done[S.cur])delete r.done[S.cur];else r.done[S.cur]=true;render();popCheck(`.rti[data-rid="${r.id}"] .rck,[data-rck="${r.id}|${S.cur}"]`);return}
+    if(e.target.closest('.rck')){snap();r.done=r.done||{};if(r.done[S.cur])delete r.done[S.cur];else r.done[S.cur]=true;rtPatch(r,S.cur);popCheck(`.rti[data-rid="${r.id}"] .rck,[data-rck="${r.id}|${S.cur}"]`);return}
     const sp=ri.querySelector('.rn');if(!sp)return;
     let fin=false;sp.contentEditable='true';sp.focus();
     let rg=document.caretRangeFromPoint?document.caretRangeFromPoint(e.clientX,e.clientY):null;
