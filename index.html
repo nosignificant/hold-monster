@@ -998,7 +998,14 @@ function create(o,where,noAnim){
   S.tasks.push(t);sel=null;render();
   const sp=document.querySelector(`${where} [data-id="${t.id}"] .tt`);
   if(where==='#ilist'){const nr=document.querySelector(`.nrow[data-new="${t.group||''}"]`);if(nr)nr.style.display='none'}
-  if(sp){const row=sp.closest('[data-id]');if(!noAnim)animIn(row);edit(sp,t);row.scrollIntoView({block:'nearest'})}
+  if(sp){const row=sp.closest('[data-id]');
+    // 목록에선 '새 항목' 자리를 그대로 이어받으니까 높이 애니메이션 없이 동그라미만 살짝 바뀌게
+    if(!noAnim&&!RMm()){if(where==='#ilist'){const ck=row.querySelector('.ck');if(ck)ck.animate([{opacity:.35,transform:'scale(.85)'},{opacity:1,transform:'none'}],{duration:180,easing:'ease-out'});
+      // 아래 항목들은 한 줄만큼 부드럽게 밀려 내려가게
+      const h=row.offsetHeight,box=$('#ilist'),below=[];let n=row;while(n&&n!==box){let x=n.nextElementSibling;while(x){if(x.offsetParent!==null)below.push(x);x=x.nextElementSibling}n=n.parentElement}
+      row.animate([{opacity:0},{opacity:1}],{duration:170,easing:'ease-out'});
+      below.forEach(x=>x.animate([{transform:`translateY(${-h}px)`},{transform:'none'}],{duration:200,easing:'cubic-bezier(.2,.8,.2,1)'}))}else animIn(row)}
+    edit(sp,t);row.scrollIntoView({block:'nearest'})}
 }
 
 function editG(span,g,cx,cy){
