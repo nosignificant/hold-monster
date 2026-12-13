@@ -658,8 +658,13 @@ const alignWeek=()=>{if(S.view==='week'){const c=parse(S.cur);S.cur=ymd(addD(c,-
 alignWeek();
 const save=()=>{const j=JSON.stringify(S);if(NAT)try{NAT.postMessage(j)}catch(e){}try{localStorage.setItem(KEY,j)}catch(e){}};
 const hist=[];
-const snap=()=>{hist.push(JSON.stringify({t:S.tasks,r:S.routines,g:S.groups}));if(hist.length>80)hist.shift()};
-const undo=()=>{if(!hist.length)return;const o=JSON.parse(hist.pop());S.tasks=o.t;S.routines=o.r;if(o.g)S.groups=o.g;sel=null;render()};
+const fut=[],cur=()=>JSON.stringify({t:S.tasks,r:S.routines,g:S.groups});
+const snap=()=>{hist.push(cur());if(hist.length>80)hist.shift();fut.length=0};
+const restore=o=>{o=JSON.parse(o);S.tasks=o.t;S.routines=o.r;if(o.g)S.groups=o.g;sel=null;render()};
+const undo=()=>{if(!hist.length)return;fut.push(cur());restore(hist.pop())};
+const redo=()=>{if(!fut.length)return;hist.push(cur());restore(fut.pop())};
+// 맥 앱 메뉴(⌘Z/⇧⌘Z)에서 부름. 글 입력 중이면 글자 되돌리기
+window.__pmUndo=r=>{const a=document.activeElement;if(a&&a.closest&&a.closest('input,textarea,[contenteditable=true]')){document.execCommand(r?'redo':'undo');return}r?redo():undo()};
 const find=id=>S.tasks.find(t=>t.id===id);
 const rootOf=t=>t&&t.of?(find(t.of)||t):t;
 const fam=t=>{const r=rootOf(t);return [r,...S.tasks.filter(x=>x.of===r.id)]};
@@ -1130,7 +1135,8 @@ document.addEventListener('keydown',e=>{
   if(palQ&&e.key==='Escape'){closePal();return}
   if(ctx&&e.key==='Escape'){closeCtx();return}
   if(ctx||e.target.closest('input,textarea,[contenteditable=true]'))return;
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo();return}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
   if(sel&&(e.key==='Backspace'||e.key==='Delete')){e.preventDefault();const t=find(sel),inCal=document.querySelector(`#cal [data-id="${sel}"].sel`);if(t&&inCal&&t.date&&t.zone==='matrix')unsched(sel);else delTask(sel)}
   if(e.key==='Escape'&&sel){sel=null;render()}
 });
