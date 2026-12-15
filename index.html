@@ -588,6 +588,12 @@ html.running #toast{bottom:76px}
 #toast{color:var(--ink)!important;border-radius:999px!important;padding:8px 8px 8px 16px!important;font-size:13px!important}
 #toast #tund{background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.12));color:var(--acc);border:0;border-radius:999px;padding:4px 10px;font:inherit;font-weight:600;cursor:pointer}
 #cmenu,#xmenu{border-radius:12px!important}
+
+/* 편집 중 빈 제목에도 커서가 보이게: 폭 0이면 잘려서 안 보였음 */
+.tt[contenteditable=true]{min-width:3px;overflow:visible!important;text-overflow:clip!important;outline:none}
+.ev .tt[contenteditable=true],.ade .tt[contenteditable=true]{caret-color:var(--ink)}
+.ev.sel .tt[contenteditable=true],.ade.sel .tt[contenteditable=true]{caret-color:#fff}
+.tt[contenteditable=true]:empty::before{content:"제목";color:color-mix(in srgb,var(--ink) 30%,transparent);pointer-events:none}
 </style>
 <div id="split" title="드래그해서 위아래 비율 조절"></div>
 <section id="cal">
@@ -1201,7 +1207,8 @@ document.addEventListener('pointerdown',e=>{
   if(e.target.closest('#ctx,#side'))return;
   if(e.target.closest('[data-adr]')){const a=$('#calbody .ad');drag={mode:'adr',sy:e.clientY,h0:a?a.offsetHeight:118};e.preventDefault();return}
   if(e.target.closest('#split')){drag={mode:'split'};document.documentElement.classList.add('resizing');e.preventDefault();return}
-  if(e.target.closest('[contenteditable=true],input,button,label,[data-ck],[data-rck]'))return;
+  const ceSp=e.target.closest('[contenteditable=true]'),ceBlk=ceSp&&ceSp.closest('#cal [data-id],#mx [data-id]');
+  if(e.target.closest('input,button,label,[data-ck],[data-rck]')||(ceSp&&!ceBlk))return;
   {const re_=e.target.closest('.allv .rtrow[data-rid]');if(re_){const r=S.routines.find(x=>x.id===re_.dataset.rid);if(!r)return;const b=re_.getBoundingClientRect();
     drag={mode:'move',rt:true,t:r,el:re_,r:b,sx:e.clientX,sy:e.clientY,ox:14,oy:13,from:'all',on:false,over:null};return}}
   const el=e.target.closest('[data-id]');
@@ -1209,7 +1216,7 @@ document.addEventListener('pointerdown',e=>{
   if(!el){if((sel||msel.size)&&!e.target.closest('#toast')){sel=null;msel.clear();renderTop();renderCal()}return}
   const r=el.getBoundingClientRect();
   drag={mode:e.target.closest('[data-rs]')?'resize':'move',t:find(el.dataset.id),el,r,sx:e.clientX,sy:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,
-    from:el.closest('.allv')?'all':el.closest('#cal')?'cal':el.closest('#mx')?'mx':'inbox',on:false,over:null,onText:!!e.target.closest('.tt')};
+    from:el.closest('.allv')?'all':el.closest('#cal')?'cal':el.closest('#mx')?'mx':'inbox',on:false,over:null,onText:!!e.target.closest('.tt'),editSp:ceSp||null};
   e.preventDefault();
 });
 function target(x,y){
@@ -1239,7 +1246,12 @@ document.addEventListener('pointermove',e=>{
   if(drag.mode==='split'){const a=$('#app').getBoundingClientRect();
     if(S.layout==='left'){S.left=clamp((e.clientX-a.left)/a.width,.22,.62);document.documentElement.style.setProperty('--left',(S.left*100)+'%')}
     else{S.top=clamp((e.clientY-a.top)/a.height,.18,.82);document.documentElement.style.setProperty('--top',(S.top*100)+'%')}return}
-  if(!drag.on){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;drag.on=true;
+  if(!drag.on){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;
+    // 제목 편집 중에 블록을 끌면: 입력한 제목을 저장하고 그대로 끌기 시작
+    if(drag.editSp){const id=drag.t.id,inMx=!!drag.el.closest('#mx');const sp=drag.editSp;drag.editSp=null;const dd=drag;drag=null;sp.blur();drag=dd;
+      const t2=find(id),el2=document.querySelector(`${inMx?'#mx':'#cal'} [data-id="${id}"]`);if(!t2||!el2){drag=null;return}
+      drag.t=t2;drag.el=el2;drag.r=el2.getBoundingClientRect();drag.ox=clamp(drag.sx-drag.r.left,0,drag.r.width);drag.oy=clamp(drag.sy-drag.r.top,0,drag.r.height)}
+    drag.on=true;
     if(drag.mode==='move'){let g;
       if(drag.from==='all'||drag.from==='inbox'||drag.el.closest('[data-mday]')){drag.mon=!!drag.el.closest('[data-mday]');g=document.createElement('div');g.className='ghost gp';
         const q=quad(drag.t);g.innerHTML=`<i${q!=='q0'?` style="background:var(--${q})"`:''}></i><span></span>`;g.querySelector('span').textContent=drag.t.title||'새로운 항목';
@@ -1282,6 +1294,7 @@ document.addEventListener('pointerup',e=>{
       S.routines=S.routines.filter(x=>x!==r);const i=bf?S.routines.findIndex(x=>x.id===bf.dataset.rid):S.routines.length;S.routines.splice(i,0,r)}
     render();return}
   if(!d.on){
+    if(d.editSp)return;
     // shift+클릭: 캘린더 항목 여러 개 선택
     if(e.shiftKey&&d.el.closest('#cal')){if(sel&&!msel.size&&document.querySelector(`#cal [data-id="${sel}"]`))msel.add(sel);
       if(msel.has(d.t.id)){msel.delete(d.t.id);sel=msel.size?[...msel].pop():null}else{msel.add(d.t.id);sel=d.t.id}
